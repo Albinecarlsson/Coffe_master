@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from espresso_mod import api as api_module
+from espresso_mod import main as main_module
 from espresso_mod.main import app
 from espresso_mod.services.runtime import Runtime
 
@@ -43,6 +44,17 @@ def test_ui_is_served(client):
 
     assert response.status_code == 200
     assert "Espresso Mod" in response.text
+    assert 'id="root"' in response.text
+    assert "/assets/" in response.text
+
+
+def test_missing_frontend_build_returns_503_with_hint(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(main_module, "UI_INDEX_PATH", tmp_path / "missing.html")
+
+    response = client.get("/")
+
+    assert response.status_code == 503
+    assert "npm run build" in response.text
 
 
 # ---- State & control ----

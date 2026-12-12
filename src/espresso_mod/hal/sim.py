@@ -13,6 +13,8 @@ from espresso_mod.hal.base import (
     PressureReading,
     PressureSensor,
     PumpActuator,
+    TankReading,
+    TankSensor,
     TemperatureSensor,
     TempReading,
     ValveActuator,
@@ -36,8 +38,21 @@ class SimParams:
     pressure_fall_s: float = 0.18   # time constant bleeding it off
     pressure_noise_sigma: float = 0.06  # bar
 
-class SimPlant(TemperatureSensor, HeaterActuator, ValveActuator, PumpActuator, PressureSensor):
-    def __init__(self, initial_c: float, params: SimParams):
+class SimPlant(
+    TemperatureSensor,
+    HeaterActuator,
+    ValveActuator,
+    PumpActuator,
+    PressureSensor,
+    TankSensor,
+):
+    def __init__(
+        self,
+        initial_c: float,
+        params: SimParams,
+        *,
+        has_water: bool = True,
+    ):
         self._t_c = initial_c
         self._power = 0.0
         self._valve = 0.0
@@ -45,6 +60,7 @@ class SimPlant(TemperatureSensor, HeaterActuator, ValveActuator, PumpActuator, P
         # to draw water, and callers that only drive the valve must keep working.
         self._pump_on = True
         self._pressure_bar = 0.0
+        self.has_water = bool(has_water)
         self._params = params
         self._last_ts = time.monotonic()
 
@@ -115,6 +131,10 @@ class SimPlant(TemperatureSensor, HeaterActuator, ValveActuator, PumpActuator, P
         # readers stepping would advance the model twice as fast.
         noise = random.gauss(0.0, self._params.pressure_noise_sigma)
         return PressureReading(bar=max(0.0, self._pressure_bar + noise), ok=True)
+
+    # TankSensor
+    def read_tank(self) -> TankReading:
+        return TankReading(has_water=self.has_water, ok=True)
 
 
 class SimGrinder(GrinderActuator, HopperSensor):

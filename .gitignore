@@ -185,3 +185,6 @@ data/
 
 # Playwright MCP output (screenshots, snapshots)
 .playwright-mcp/
+
+# Frontend dependencies (compiled output lives in src/espresso_mod/ui/dist/, ignored by dist/)
+node_modules/

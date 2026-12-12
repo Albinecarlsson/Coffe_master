@@ -27,7 +27,7 @@ from espresso_mod.domain.models import (
     ValveCmd,
 )
 from espresso_mod.domain.shot_profiles import SHOT_PROFILES
-from espresso_mod.hal.base import HopperReading, PressureReading
+from espresso_mod.hal.base import HopperReading, PressureReading, TankReading
 from espresso_mod.services.runtime import Runtime
 
 router = APIRouter()
@@ -64,11 +64,42 @@ def _pressure(rt: Runtime) -> PressureReading:
     return rt.pressure.read_pressure()
 
 
+def _tank(rt: Runtime) -> TankReading:
+    """Read the water tank level sensor, which is optional.
+
+    A machine without one reports ``ok=False`` rather than a fake "tank full".
+    """
+    if rt.tank is None:
+        return TankReading(has_water=False, ok=False, fault="No tank sensor configured")
+    try:
+        return rt.tank.read_tank()
+    except Exception as e:  # noqa: BLE001
+        return TankReading(has_water=False, ok=False, fault=f"{type(e).__name__}: {e}")
+
+
+def _check_tank(rt: Runtime) -> None:
+    """Refuse brewing when the tank sensor is enabled and empty or faulted."""
+    if rt.tank is None:
+        return
+    tank = _tank(rt)
+    if not tank.ok:
+        raise HTTPException(
+            409,
+            f"Water tank sensor fault: {tank.fault}. Refusing to brew for dry-fire safety.",
+        )
+    if not tank.has_water:
+        raise HTTPException(
+            409,
+            "Water tank is empty. Refill the water tank before brewing.",
+        )
+
+
 @router.get("/state", response_model=State)
 def state() -> State:
     rt = get_runtime()
     reading = rt.sensor.read()
     pressure = _pressure(rt)
+    tank = _tank(rt)
     return State(
         temp_c=reading.celsius,
         temp_ok=reading.ok,
@@ -81,6 +112,9 @@ def state() -> State:
         pressure_bar=pressure.bar,
         pressure_ok=pressure.ok,
         pressure_fault=pressure.fault,
+        tank_has_water=tank.has_water if tank.ok else None,
+        tank_ok=tank.ok,
+        tank_fault=tank.fault,
     )
 
 
@@ -148,6 +182,7 @@ def shot_start(name: str) -> dict[str, Any]:
         raise HTTPException(404, f"Unknown profile '{name}'. Known: {list(SHOT_PROFILES.keys())}")
     if rt.doser.status().state == "pouring":
         raise HTTPException(409, "A drink is being poured")
+    _check_tank(rt)
     try:
         rt.shots.start(name)
     except RuntimeError as e:
@@ -192,6 +227,8 @@ def _kiosk_status(rt: Runtime) -> KioskStatus:
     reading = rt.sensor.read()
     setpoint_c = rt.control.setpoint_c
     pressure = _pressure(rt)
+    tank = _tank(rt)
+    tank_ready = rt.tank is None or (tank.ok and tank.has_water)
     return KioskStatus(
         temp_c=reading.celsius,
         temp_ok=reading.ok,
@@ -199,10 +236,17 @@ def _kiosk_status(rt: Runtime) -> KioskStatus:
         setpoint_c=setpoint_c,
         control_enabled=rt.control.enabled,
         control_error=rt.control.last_error,
-        ready=reading.ok and abs(reading.celsius - setpoint_c) <= settings.ready_tolerance_c,
+        ready=(
+            reading.ok
+            and tank_ready
+            and abs(reading.celsius - setpoint_c) <= settings.ready_tolerance_c
+        ),
         pressure_bar=pressure.bar,
         pressure_ok=pressure.ok,
         pressure_fault=pressure.fault,
+        tank_has_water=tank.has_water if tank.ok else None,
+        tank_ok=tank.ok,
+        tank_fault=tank.fault,
         pour=_pour_status(rt),
         grind=_grind_status(rt),
     )
@@ -239,13 +283,16 @@ def kiosk_status() -> KioskStatus:
 def health(response: Response) -> HealthStatus:
     """Supervisor-friendly health: 200 when healthy, 503 when not.
 
-    Healthy means the control thread is alive, it is not reporting a fault, and
-    the temperature sensor reads. A missing pressure sender is not unhealthy: a
-    machine without the optional sender must still be considered fit to serve.
+    Healthy means the control thread is alive, it is not reporting a fault, the
+    temperature sensor reads, and—when a tank sensor is enabled—the tank sensor
+    reads without faulting. A missing pressure or tank sensor is not unhealthy:
+    a machine without those optional sensors must still be considered fit to
+    serve.
     """
     rt = get_runtime()
     reading = rt.sensor.read()
     pressure = _pressure(rt)
+    tank = _tank(rt)
     control_alive = rt.control.is_alive()
     grinding = rt.grinder is not None and rt.grinder.status().state == "grinding"
     running = (
@@ -253,7 +300,8 @@ def health(response: Response) -> HealthStatus:
         or rt.doser.status().state == "pouring"
         or grinding
     )
-    ok = control_alive and rt.control.last_error is None and reading.ok
+    tank_healthy = rt.tank is None or tank.ok
+    ok = control_alive and rt.control.last_error is None and reading.ok and tank_healthy
     if not ok:
         response.status_code = 503
     return HealthStatus(
@@ -265,6 +313,9 @@ def health(response: Response) -> HealthStatus:
         temp_fault=reading.fault,
         pressure_ok=pressure.ok,
         pressure_fault=pressure.fault,
+        tank_has_water=tank.has_water if tank.ok else None,
+        tank_ok=tank.ok,
+        tank_fault=tank.fault,
         control_alive=control_alive,
         control_enabled=rt.control.enabled,
         control_error=rt.control.last_error,
@@ -280,6 +331,8 @@ def drink_pour(key: str, force: bool = Query(False)) -> dict[str, Any]:
 
     if rt.shots.status().state == "running":
         raise HTTPException(409, "A shot is already running")
+
+    _check_tank(rt)
 
     # Adopt the drink's temperature and make sure the loop is running, so tapping
     # a drink starts heating even on a machine that has just booted.

@@ -129,7 +129,11 @@ Do this first; there is no point controlling a machine that leaks.
 - Add the thermal fuse and a properly rated fuse for the element.
 - Fit the SSR with a heatsink and thermal paste, in series with the safety
   thermostat.
-- Add low-water sensing if absent.
+- Add low-water sensing if absent — the software interlock is implemented via
+  `GpioTankSensor` (`hal/gpio.py`) and `TANK_SENSOR_ENABLED=true`: an empty tank
+  or sensor fault immediately cuts heater power in `ControlLoop`, refuses new
+  pours/shots with HTTP 409, surfaces in `/state`, `/kiosk/status`, `/health`
+  (503 on sensor fault), and alerts in both React UIs.
 - Fit a fused 5 V supply for the Pi, kept physically separate from mains.
 
 ### Phase 2 — Temperature control (software already written)
@@ -296,6 +300,7 @@ parts against your model's parts list, not from a generic listing.
 | Shot history (SQLite), including peak pressure | `services/history.py` |
 | Brew pressure sender over I²C (ADS1115, live + per-shot peak) | `hal/pressure_ads1115.py`, `domain/pressure.py` |
 | Health endpoint (`/health`, 200/503) and a systemd unit | `api.py`, `deploy/` |
+| Low-water tank sensor interlock (dry-fire protection) | `hal/gpio.py`, `hal/sim.py`, `services/control.py`, `api.py` |
 | Flow meter / gravimetric dosing | Not implemented — Phase 3 |
 | Hot-water path | Not implemented — Phase 4 |
 | Grinder control (timed presets, custom grams, safety cap, hopper interlock) | `domain/grinder.py`, `services/grinder.py`, `hal/gpio.py` (weight cutoff deferred) |
