@@ -23,6 +23,7 @@ interface DashboardPageProps {
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [state, setState] = useState<State | null>(null);
   const [shot, setShot] = useState<ShotStatus | null>(null);
+  const [shotNotice, setShotNotice] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<string[]>([]);
   const [selectedProfile, setSelectedProfile] = useState("classic_espresso");
   const [setpointInput, setSetpointInput] = useState("93.0");
@@ -82,6 +83,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     ]);
     setState(st);
     setShot(sh);
+    if (sh.message) setShotNotice(null);
     setGrindStatus(gr);
     if (gr.message) setGrindNotice(null);
     setPoints(tel.points ?? []);
@@ -122,13 +124,52 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     }
   };
 
-  // Sensor & control pills
+  const startShot = async () => {
+    try {
+      await apiPost(`/shot/start/${encodeURIComponent(selectedProfile)}`);
+      setShotNotice(null);
+    } catch (e) {
+      setShotNotice(e instanceof Error ? e.message : String(e));
+    }
+    try {
+      setShot(await apiGet<ShotStatus>("/shot/status"));
+    } catch {
+      // Next poll will update.
+    }
+  };
+
+  // Sensor, tank & control pills
   let sensorTone = "";
   let sensorText = "Sensor: --";
   if (state) {
     sensorTone = state.temp_ok ? "ok" : "bad";
     sensorText = state.temp_ok ? "Sensor: OK" : "Sensor: FAULT";
   }
+
+  let tankTone = "";
+  let tankText = "Tank: --";
+  let tankTitle = "";
+  let tankEmpty = false;
+  let tankFault = false;
+  if (state) {
+    if (!state.tank_ok) {
+      const missing = /no tank/i.test(state.tank_fault || "");
+      if (!missing) {
+        tankTone = "bad";
+        tankFault = true;
+      }
+      tankText = missing ? "Tank: --" : "Tank: FAULT";
+      tankTitle = state.tank_fault || "";
+    } else if (state.tank_has_water) {
+      tankTone = "ok";
+      tankText = "Tank: OK";
+    } else {
+      tankTone = "bad";
+      tankText = "Tank: LOW";
+      tankEmpty = true;
+    }
+  }
+  const tankBlocked = tankEmpty || tankFault;
 
   let controlTone = "";
   let controlText = "Control: --";
@@ -138,11 +179,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       controlTone = "bad";
       controlText = "Control: FAULT";
       controlTitle = state.control_error;
-    } else if (state.control_enabled && state.temp_ok) {
+    } else if (state.control_enabled && state.temp_ok && !tankBlocked) {
       controlTone = "ok";
       controlText = "Control: ENABLED";
     } else if (!state.control_enabled) {
       controlText = "Control: DISABLED";
+    } else if (tankBlocked) {
+      controlTone = "bad";
+      controlText = tankEmpty ? "Control: HOLD (low water)" : "Control: HOLD (tank sensor)";
     } else {
       controlTone = "warn";
       controlText = "Control: HOLD (sensor)";
@@ -187,6 +231,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const pressureOk = Boolean(state?.pressure_ok) && Number.isFinite(state?.pressure_bar);
   const grinderDisabled = grindConfig ? !grindConfig.enabled : false;
+  const shotMessage = shotNotice ?? shot?.message ?? "--";
   const grindMessage = grindNotice ?? grindStatus?.message ?? "--";
 
   return (
@@ -213,6 +258,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       </header>
 
       <main className="dash-main">
+        {tankBlocked ? (
+          <div className="tank-alert" role="alert">
+            <div>
+              <strong>{tankFault ? "Tank sensor fault" : "Low water"}</strong>
+              {tankFault
+                ? `${state?.tank_fault || "Sensor unreadable"} — heater power is cut off and shots/pours are disabled.`
+                : "Water tank is empty — heater power is cut off and shots/pours are disabled until refilled."}
+            </div>
+          </div>
+        ) : null}
+
         <div className="dash-grid">
           <section className="card">
             <h2>Live</h2>
@@ -260,6 +316,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               <div className="stack">
                 <div className="row between">
                   <span className={`pill ${sensorTone}`.trim()}>{sensorText}</span>
+                  <span className={`pill ${tankTone}`.trim()} title={tankTitle}>
+                    {tankText}
+                  </span>
                   <span className={`pill ${controlTone}`.trim()} title={controlTitle}>
                     {controlText}
                   </span>
@@ -362,9 +421,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 <button
                   type="button"
                   className="primary"
-                  onClick={() =>
-                    void apiPost(`/shot/start/${encodeURIComponent(selectedProfile)}`)
-                  }
+                  disabled={tankBlocked}
+                  onClick={() => void startShot()}
                 >
                   Start shot
                 </button>
@@ -397,7 +455,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 </div>
 
                 <div className="k">Message</div>
-                <div className="v msg">{shot?.message ?? "--"}</div>
+                <div className="v msg">{shotMessage}</div>
               </div>
             </div>
           </section>

@@ -170,8 +170,12 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
         setGrindBanner((cur) => (cur.show ? { ...cur, show: false } : cur));
       }
 
-      // Attract only when the screen is calm: no pour/grind card, no fault.
-      const calm = !pourVisible && !grindVisible && !next.control_error && next.temp_ok;
+      // Attract only when the screen is calm: no pour/grind card, no fault or low-water alert.
+      const tankIssue =
+        (next.tank_ok && next.tank_has_water === false) ||
+        (!next.tank_ok && !/no tank/i.test(next.tank_fault || ""));
+      const calm =
+        !pourVisible && !grindVisible && !next.control_error && next.temp_ok && !tankIssue;
       const due = Date.now() - lastInteractionRef.current >= ATTRACT_AFTER_MS;
       if (due && calm) {
         setNow(new Date());
@@ -374,6 +378,11 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
 
   // ---- Derived header state ----
 
+  const tankMissing = Boolean(status && !status.tank_ok && /no tank/i.test(status.tank_fault || ""));
+  const tankFault = Boolean(status && !status.tank_ok && !tankMissing);
+  const tankEmpty = Boolean(status && status.tank_ok && status.tank_has_water === false);
+  const tankBlocked = tankEmpty || tankFault;
+
   let tempLabel = "--";
   let pillText = "--";
   let pillTone: RingTone | "" = "";
@@ -403,6 +412,19 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
       subText = status.temp_fault || "No reading";
       ringPct = 0;
       ringTone = "bad";
+    } else if (tankFault) {
+      pillText = "Tank fault";
+      pillTone = "bad";
+      pillTitle = status.tank_fault || "";
+      subText = status.tank_fault || "Heater off · check sensor";
+      ringPct = 0;
+      ringTone = "bad";
+    } else if (tankEmpty) {
+      pillText = "Refill water";
+      pillTone = "bad";
+      subText = "Tank low · heater off";
+      ringPct = 0;
+      ringTone = "bad";
     } else if (status.ready) {
       pillText = "Ready";
       pillTone = "ok";
@@ -420,7 +442,8 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
     }
   }
 
-  const canPour = Boolean(status?.temp_ok) && status?.pour.state !== "pouring" && !offline;
+  const canPour =
+    Boolean(status?.temp_ok) && !tankBlocked && status?.pour.state !== "pouring" && !offline;
   const clockStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const effectiveGrindEnabled = status ? status.grind.enabled : grindEnabled;
 
@@ -459,6 +482,21 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
           <p className="eyebrow">{greetingFor(now.getHours())}</p>
           <h1>What are you having?</h1>
         </div>
+
+        {tankBlocked ? (
+          <div className="tank-banner" role="alert">
+            <div>
+              <div className="tank-banner-title">
+                {tankFault ? "Water tank sensor fault" : "Water tank low"}
+              </div>
+              <div className="tank-banner-detail">
+                {tankFault
+                  ? `${status?.tank_fault || "Sensor unreadable"} · Heater is off and brewing is disabled.`
+                  : "Refill the 3.5 L water tank to resume heating and brewing. Heater is cut off for dry-fire protection."}
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div id="drinks" className="drinks">
           {drinks.map((d) => (

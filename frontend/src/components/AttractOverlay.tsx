@@ -24,6 +24,10 @@ export function AttractOverlay({ show, now, status, onWake }: AttractOverlayProp
   let lineTone: RingTone = "warn";
 
   if (status) {
+    const tankMissing = !status.tank_ok && /no tank/i.test(status.tank_fault || "");
+    const tankFault = !status.tank_ok && !tankMissing;
+    const tankEmpty = status.tank_ok && status.tank_has_water === false;
+
     tempLabel = status.temp_ok ? status.temp_c.toFixed(1) : "--";
     if (status.control_error) {
       lineText = "Control fault";
@@ -32,6 +36,16 @@ export function AttractOverlay({ show, now, status, onWake }: AttractOverlayProp
       ringPct = 1;
     } else if (!status.temp_ok) {
       lineText = status.temp_fault || "No temperature reading";
+      lineTone = "bad";
+      ringTone = "bad";
+      ringPct = 0;
+    } else if (tankFault) {
+      lineText = status.tank_fault || "Tank sensor fault";
+      lineTone = "bad";
+      ringTone = "bad";
+      ringPct = 0;
+    } else if (tankEmpty) {
+      lineText = "Refill water tank · heater off";
       lineTone = "bad";
       ringTone = "bad";
       ringPct = 0;

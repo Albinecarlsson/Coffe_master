@@ -35,6 +35,13 @@ class Settings(BaseModel):
     pump_gpio_pin: int = int(os.getenv("PUMP_GPIO_PIN", "22"))
     pump_active_high: bool = _get_bool("PUMP_ACTIVE_HIGH", True)
 
+    # Low-water tank sensor (Phase 1: float, capacitive or optical switch).
+    # Disabled by default until fitted; when enabled, low water or a sensor
+    # fault immediately cuts the heater and refuses new pours/shots.
+    tank_sensor_enabled: bool = _get_bool("TANK_SENSOR_ENABLED", False)
+    tank_gpio_pin: int = int(os.getenv("TANK_GPIO_PIN", "25"))
+    tank_pull_up: bool = _get_bool("TANK_PULL_UP", True)
+
     # Brew pressure sensor: 0-16 bar ratiometric sender through an ADS1115.
     # Disable it while the machine is still being wired up.
     pressure_enabled: bool = _get_bool("PRESSURE_ENABLED", True)

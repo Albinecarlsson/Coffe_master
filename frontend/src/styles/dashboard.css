@@ -65,6 +65,26 @@
   grid-template-columns: 1fr;
   gap: 16px;
 }
+.tank-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(232, 105, 92, 0.5);
+  background: rgba(232, 105, 92, 0.12);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.tank-alert strong {
+  color: var(--danger);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 12px;
+  margin-right: 8px;
+}
 .dash-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);

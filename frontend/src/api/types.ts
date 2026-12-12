@@ -14,6 +14,9 @@ export interface State {
   pressure_bar: number | null;
   pressure_ok: boolean;
   pressure_fault: string | null;
+  tank_has_water: boolean | null;
+  tank_ok: boolean;
+  tank_fault: string | null;
 }
 
 export interface TelemetryPoint {
@@ -107,6 +110,9 @@ export interface KioskStatus {
   pressure_bar: number | null;
   pressure_ok: boolean;
   pressure_fault: string | null;
+  tank_has_water: boolean | null;
+  tank_ok: boolean;
+  tank_fault: string | null;
   pour: PourStatus;
   grind: GrindStatus;
 }

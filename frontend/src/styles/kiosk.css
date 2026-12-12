@@ -169,6 +169,32 @@
   letter-spacing: -0.01em;
 }
 
+.tank-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(232, 105, 92, 0.5);
+  background: rgba(232, 105, 92, 0.12);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+.tank-banner-title {
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--danger);
+}
+.tank-banner-detail {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
 .drinks {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

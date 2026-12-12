@@ -5,7 +5,7 @@ import threading
 import time
 
 from espresso_mod.domain.pid import PID
-from espresso_mod.hal.base import HeaterActuator, TemperatureSensor, ValveActuator
+from espresso_mod.hal.base import HeaterActuator, TankSensor, TemperatureSensor, ValveActuator
 
 # A stalled loop must not hand the PID a huge dt, or the integral term jumps and
 # the element overshoots on the next tick.
@@ -29,10 +29,13 @@ class ControlLoop:
         heater: HeaterActuator,
         valve: ValveActuator,
         hz: int = 10,
+        *,
+        tank: TankSensor | None = None,
     ) -> None:
         self.sensor = sensor
         self.heater = heater
         self.valve = valve
+        self.tank = tank
         self.hz = hz
 
         self.setpoint_c = 93.0
@@ -107,12 +110,17 @@ class ControlLoop:
         dt = min(_MAX_DT_S, max(0.0, dt))
         try:
             reading = self.sensor.read()
+            tank_reading = self.tank.read_tank() if self.tank is not None else None
             with self._lock:
                 enabled = self.enabled
                 setpoint_c = self.setpoint_c
 
-            if not reading.ok:
-                # fail-safe: heater off
+            tank_blocked = tank_reading is not None and (
+                not tank_reading.ok or not tank_reading.has_water
+            )
+            if not reading.ok or tank_blocked:
+                # fail-safe: heater off (dry-fire protection or sensor fault)
+                self.pid.reset()
                 self.heater.set_power(0.0)
             elif enabled:
                 power = self.pid.update(setpoint_c, reading.celsius, dt)

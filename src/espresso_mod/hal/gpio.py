@@ -19,6 +19,8 @@ from espresso_mod.hal.base import (
     HopperReading,
     HopperSensor,
     PumpActuator,
+    TankReading,
+    TankSensor,
     ValveActuator,
 )
 
@@ -235,6 +237,28 @@ class GpioHopperSensor(HopperSensor):
             return HopperReading(has_beans=bool(self._pin.is_active), ok=True)
         except Exception as e:  # noqa: BLE001
             return HopperReading(has_beans=False, ok=False, fault=f"{type(e).__name__}: {e}")
+
+    def close(self) -> None:
+        """Release the underlying GPIO input pin."""
+        self._pin.close()
+
+
+class GpioTankSensor(TankSensor):
+    """Water tank low-level sensor on a GPIO input pin.
+
+    Works with a float switch, capacitive sensor or optical level switch wired
+    so ``is_active`` is True while sufficient water is present. Any read error
+    becomes ``ok=False`` rather than a plausible-looking "tank full" reading.
+    """
+
+    def __init__(self, pin: InputPin) -> None:
+        self._pin = pin
+
+    def read_tank(self) -> TankReading:
+        try:
+            return TankReading(has_water=bool(self._pin.is_active), ok=True)
+        except Exception as e:  # noqa: BLE001
+            return TankReading(has_water=False, ok=False, fault=f"{type(e).__name__}: {e}")
 
     def close(self) -> None:
         """Release the underlying GPIO input pin."""
