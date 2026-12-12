@@ -5,6 +5,7 @@ import type {
   GrindConfigOut,
   ShotProfilesResponse,
 } from "../api/types";
+import { CalibrationPanel } from "../components/CalibrationPanel";
 import { PressureBar } from "../components/PressureBar";
 import { TelemetryChart } from "../components/TelemetryChart";
 import { useMachineStream } from "../hooks/useMachineStream";
@@ -48,8 +49,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const state = snapshot?.state ?? null;
   const shot = snapshot?.shot ?? null;
+  const pour = snapshot?.pour ?? null;
   const grindStatus = snapshot?.grind ?? null;
   const points = snapshot?.telemetry.points ?? [];
+
+  const reloadGrindConfig = useCallback(async () => {
+    try {
+      setGrindConfig(await apiGet<GrindConfigOut>("/grinder/presets"));
+    } catch {
+      // Ignore transient poll errors.
+    }
+  }, []);
 
   useEffect(() => {
     document.title = "Espresso Mod · Engineer";
@@ -578,6 +588,18 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
           <TelemetryChart points={points} />
         </section>
+
+        <CalibrationPanel
+          state={state}
+          pour={pour}
+          grind={grindStatus}
+          tankBlocked={tankBlocked}
+          grinderDisabled={grinderDisabled}
+          onUpdated={() => {
+            refresh();
+            void reloadGrindConfig();
+          }}
+        />
       </main>
     </div>
   );

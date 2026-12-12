@@ -61,10 +61,11 @@ def test_ws_kiosk_streams_periodically_on_idle_timer(client, monkeypatch):
 def test_ws_dashboard_pushes_full_snapshot_and_handles_window_updates(client, runtime):
     with client.websocket_connect("/ws/dashboard?seconds=30") as ws:
         snap = ws.receive_json()
-        assert set(snap) == {"state", "shot", "grind", "telemetry"}
+        assert set(snap) == {"state", "shot", "pour", "grind", "telemetry"}
         assert snap["state"]["temp_ok"] is True
         assert snap["state"]["tank_has_water"] is True
         assert snap["shot"]["state"] == "idle"
+        assert snap["pour"]["state"] == "idle"
         assert snap["grind"]["state"] == "idle"
         assert isinstance(snap["telemetry"]["points"], list)
 

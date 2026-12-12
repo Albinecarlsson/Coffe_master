@@ -87,4 +87,8 @@ class Settings(BaseModel):
     # Shot history (SQLite). Created lazily on the first pour.
     history_db_path: str = os.getenv("HISTORY_DB_PATH", "data/history.db")
 
+    # Persistent calibration & PID overrides (JSON). Loaded at startup on top
+    # of .env defaults; created lazily on first save.
+    calibration_path: str = os.getenv("CALIBRATION_PATH", "data/calibration.json")
+
 settings = Settings()

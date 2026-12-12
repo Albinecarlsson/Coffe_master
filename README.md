@@ -44,6 +44,7 @@ All hardware interactions go through a **Hardware Abstraction Layer (HAL)**, all
 - ✅ **Grinder Control** – timed single/double/purge and custom gram dosing with safety cap and optional hopper-empty interlock
 - ✅ **Low-Water Tank Interlock** – float/capacitive/optical level switch over GPIO (and simulated in `sim` mode) that cuts heater power and refuses new pours/shots on low water or sensor fault
 - ✅ **Live WebSocket Streaming** – `/ws/kiosk` and `/ws/dashboard` push updates at ~6.7 Hz while active and 1 Hz while idle, with automatic exponential-backoff reconnect
+- ✅ **In-UI Calibration & Live PID Tuning** – adjust `Kp`/`Ki`/`Kd`, preinfusion pressure, pressure zero/span volts, brew flow rate, and grind rate live from the Engineer UI with persistent overrides and reset-to-defaults
 
 ### Roadmap
 - 🔜 Volumetric dosing from a real flow meter (today it is time-based)
@@ -309,6 +310,7 @@ Then set `HARDWARE_MODE=rtd` in `.env` and map the hardware to your board:
 | `READY_TOLERANCE_C` | `2.0` | How close to setpoint the boiler must be before a pour is allowed |
 | `PREINFUSION_TARGET_BAR` | `2.0` | End a preinfusion burst at this pressure; `0` keeps the fixed timing |
 | `HISTORY_DB_PATH` | `data/history.db` | SQLite file for shot history; created on first use |
+| `CALIBRATION_PATH` | `data/calibration.json` | JSON overrides for live PID tuning and calibration (resettable to `.env` defaults) |
 | `PRESSURE_ENABLED` | `true` | Set `false` while no sender is fitted; the UI shows a dash, not a fake 0 bar |
 | `PRESSURE_I2C_BUS` / `PRESSURE_I2C_ADDRESS` | `1` / `0x48` | ADS1115 bus and address (`0x48`–`0x4B`) |
 | `PRESSURE_ADS_CHANNEL` | `0` | Single-ended input `AIN0`–`AIN3` |

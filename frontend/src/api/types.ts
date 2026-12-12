@@ -14,6 +14,8 @@ export interface State {
   pressure_bar: number | null;
   pressure_ok: boolean;
   pressure_fault: string | null;
+  pressure_volts?: number | null;
+  pressure_adc_volts?: number | null;
   tank_has_water: boolean | null;
   tank_ok: boolean;
   tank_fault: string | null;
@@ -137,6 +139,26 @@ export interface HistoryResponse {
 export interface DashboardSnapshot {
   state: State;
   shot: ShotStatus;
+  pour?: PourStatus;
   grind: GrindStatus;
   telemetry: TelemetryResponse;
+}
+
+export interface CalibrationValues {
+  pid_kp: number;
+  pid_ki: number;
+  pid_kd: number;
+  brew_flow_ml_s: number;
+  grind_rate_g_s: number;
+  preinfusion_target_bar: number;
+  pressure_volts_min: number;
+  pressure_volts_max: number;
+}
+
+export type CalibrationUpdate = Partial<CalibrationValues>;
+
+export interface CalibrationState {
+  values: CalibrationValues;
+  defaults: CalibrationValues;
+  overridden: string[];
 }

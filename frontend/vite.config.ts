@@ -11,6 +11,7 @@ const API_ROUTES = [
   "/drinks",
   "/kiosk/status",
   "/grinder",
+  "/calibration",
   "/history",
   "/health",
 ];

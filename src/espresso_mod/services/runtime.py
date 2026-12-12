@@ -4,6 +4,7 @@ import time
 
 from espresso_mod.config import settings
 from espresso_mod.domain.clock import Clock
+from espresso_mod.domain.models import CalibrationState, CalibrationUpdate, CalibrationValues
 from espresso_mod.hal.base import (
     Closable,
     GrinderActuator,
@@ -28,6 +29,7 @@ from espresso_mod.hal.gpio import (
 from espresso_mod.hal.pressure_ads1115 import open_sensor as open_pressure_sensor
 from espresso_mod.hal.rtd_max31865 import open_sensor
 from espresso_mod.hal.sim import SimGrinder, SimParams, SimPlant
+from espresso_mod.services.calibration import CalibrationStore
 from espresso_mod.services.control import ControlLoop
 from espresso_mod.services.doser import Doser
 from espresso_mod.services.grinder import GrinderService
@@ -210,6 +212,45 @@ class Runtime:
             else None
         )
 
+        # Persistent calibration & live PID tuning overrides layered on .env defaults.
+        cal_defaults = CalibrationValues.model_construct(
+            pid_kp=self.control.pid.kp,
+            pid_ki=self.control.pid.ki,
+            pid_kd=self.control.pid.kd,
+            brew_flow_ml_s=settings.brew_flow_ml_s,
+            grind_rate_g_s=settings.grind_rate_g_s,
+            preinfusion_target_bar=settings.preinfusion_target_bar,
+            pressure_volts_min=settings.pressure_volts_min,
+            pressure_volts_max=settings.pressure_volts_max,
+        )
+        self.calibration = CalibrationStore(settings.calibration_path, cal_defaults)
+        self._apply_calibration(self.calibration.values())
+
+    # ---- calibration ----
+
+    def apply_calibration(self, patch: CalibrationUpdate) -> CalibrationState:
+        """Persist validated calibration overrides and apply them live."""
+        state = self.calibration.update(patch)
+        self._apply_calibration(state.values)
+        return state
+
+    def reset_calibration(self) -> CalibrationState:
+        """Clear persisted overrides and restore .env defaults live."""
+        state = self.calibration.reset()
+        self._apply_calibration(state.values)
+        return state
+
+    def _apply_calibration(self, values: CalibrationValues) -> None:
+        self.control.set_pid_gains(values.pid_kp, values.pid_ki, values.pid_kd)
+        self.doser.set_brew_flow_ml_s(values.brew_flow_ml_s)
+        self.doser.set_preinfusion_target_bar(values.preinfusion_target_bar)
+        self.shots.set_preinfusion_target_bar(values.preinfusion_target_bar)
+        if self.grinder is not None:
+            self.grinder.set_grind_rate_g_s(values.grind_rate_g_s)
+        set_span = getattr(self.pressure, "set_voltage_span", None)
+        if callable(set_span):
+            set_span(values.pressure_volts_min, values.pressure_volts_max)
+
     # ---- history ----
 
     def uptime_s(self) -> float:
@@ -235,7 +276,7 @@ class Runtime:
 
     def _record_pour(self) -> None:
         state = self.doser.status()
-        if state.drink is None:
+        if state.drink is None or state.drink == "calibration":
             return
         self.history.record(
             kind="drink",

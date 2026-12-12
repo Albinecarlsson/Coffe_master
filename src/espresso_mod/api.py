@@ -11,6 +11,8 @@ from espresso_mod.config import settings
 from espresso_mod.domain.drinks import DRINKS
 from espresso_mod.domain.grinder import GRIND_PRESETS
 from espresso_mod.domain.models import (
+    CalibrationState,
+    CalibrationUpdate,
     ControlEnable,
     DashboardSnapshot,
     DrinkList,
@@ -28,6 +30,7 @@ from espresso_mod.domain.models import (
     State,
     TelemetryPoint,
     TelemetryResponse,
+    TimedCalibrationCmd,
     ValveCmd,
 )
 from espresso_mod.domain.shot_profiles import SHOT_PROFILES
@@ -119,6 +122,8 @@ def _state(rt: Runtime) -> State:
         pressure_bar=pressure.bar,
         pressure_ok=pressure.ok,
         pressure_fault=pressure.fault,
+        pressure_volts=pressure.volts,
+        pressure_adc_volts=pressure.adc_volts,
         tank_has_water=tank.has_water if tank.ok else None,
         tank_ok=tank.ok,
         tank_fault=tank.fault,
@@ -498,6 +503,57 @@ def grinder_cancel() -> dict[str, Any]:
     return {"ok": True}
 
 
+# ---- Calibration & live PID tuning ----
+
+
+@router.get("/calibration", response_model=CalibrationState)
+def calibration_get() -> CalibrationState:
+    return get_runtime().calibration.state()
+
+
+@router.patch("/calibration", response_model=CalibrationState)
+def calibration_update(body: CalibrationUpdate) -> CalibrationState:
+    try:
+        return get_runtime().apply_calibration(body)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@router.post("/calibration/reset", response_model=CalibrationState)
+def calibration_reset() -> CalibrationState:
+    return get_runtime().reset_calibration()
+
+
+@router.post("/calibration/grind-test")
+def calibration_grind_test(
+    body: TimedCalibrationCmd, force: bool = Query(False)
+) -> dict[str, Any]:
+    rt = get_runtime()
+    if rt.grinder is None:
+        raise HTTPException(503, "Grinder control is disabled")
+    _check_hopper(rt, force=force)
+    try:
+        duration = rt.grinder.start_timed(body.seconds)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True, "grinding": "calibration", "target_s": duration}
+
+
+@router.post("/calibration/flow-test")
+def calibration_flow_test(body: TimedCalibrationCmd) -> dict[str, Any]:
+    rt = get_runtime()
+    if rt.shots.status().state == "running":
+        raise HTTPException(409, "A shot is already running")
+    _check_tank(rt)
+    try:
+        duration = rt.doser.start_timed(body.seconds)
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True, "pouring": "calibration", "target_s": duration}
+
+
 # ---- History ----
 
 
@@ -513,15 +569,16 @@ def history(limit: int = Query(20, ge=1, le=200)) -> HistoryResponse:
 def _dashboard_snapshot(rt: Runtime, seconds: float) -> tuple[DashboardSnapshot, bool]:
     st = _state(rt)
     shot = _shot_status(rt)
+    pour = _pour_status(rt)
     grind = _grind_status(rt)
     tel = _telemetry(rt, seconds)
     active = (
         shot.state == "running"
-        or rt.doser.status().state == "pouring"
+        or pour.state == "pouring"
         or grind.state == "grinding"
         or st.valve_open > 0.0
     )
-    return DashboardSnapshot(state=st, shot=shot, grind=grind, telemetry=tel), active
+    return DashboardSnapshot(state=st, shot=shot, pour=pour, grind=grind, telemetry=tel), active
 
 
 def _parse_window_update(raw: str, current_seconds: float) -> float:

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CalibrationPanel } from "../components/CalibrationPanel";
 import { GrinderBar } from "../components/GrinderBar";
 import { PressureBar } from "../components/PressureBar";
 import { RecentHistory } from "../components/RecentHistory";
@@ -521,5 +522,124 @@ describe("Low-water tank interlock UI", () => {
     });
     expect(screen.getByText(/Offline \(reconnecting/i)).toBeInTheDocument();
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("CalibrationPanel", () => {
+  const defaultValues = {
+    pid_kp: 0.08,
+    pid_ki: 0.02,
+    pid_kd: 0.01,
+    brew_flow_ml_s: 1.1,
+    grind_rate_g_s: 1.5,
+    preinfusion_target_bar: 2.0,
+    pressure_volts_min: 0.5,
+    pressure_volts_max: 4.5,
+  };
+
+  it("displays live ADC volts, computes brew/grind rates, saves overrides and resets", async () => {
+    const calls: Array<{ method: string; url: string; body: unknown }> = [];
+    const onUpdated = vi.fn();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+      const method = init?.method ?? "GET";
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      calls.push({ method, url, body });
+
+      if (url === "/calibration" && method === "GET") {
+        return new Response(
+          JSON.stringify({ values: defaultValues, defaults: defaultValues, overridden: [] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/calibration" && method === "PATCH") {
+        const merged = { ...defaultValues, ...(body as Record<string, number>) };
+        return new Response(
+          JSON.stringify({
+            values: merged,
+            defaults: defaultValues,
+            overridden: Object.keys(body as Record<string, number>),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/calibration/reset" && method === "POST") {
+        return new Response(
+          JSON.stringify({ values: defaultValues, defaults: defaultValues, overridden: [] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    render(
+      <CalibrationPanel
+        state={{
+          temp_c: 93.0,
+          temp_ok: true,
+          temp_fault: null,
+          heater_power: 0.2,
+          valve_open: 0.0,
+          setpoint_c: 93.0,
+          control_enabled: true,
+          control_error: null,
+          pressure_bar: 0.0,
+          pressure_ok: true,
+          pressure_fault: null,
+          pressure_volts: 0.512,
+          pressure_adc_volts: 0.256,
+          tank_has_water: true,
+          tank_ok: true,
+          tank_fault: null,
+        }}
+        pour={null}
+        grind={null}
+        tankBlocked={false}
+        grinderDisabled={false}
+        onUpdated={onUpdated}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Using defaults")).toBeInTheDocument();
+    });
+    expect(screen.getByText("0.512 V")).toBeInTheDocument();
+    expect(screen.getByText("0.256 V")).toBeInTheDocument();
+
+    // Use live sender voltage as zero point and save pressure calibration.
+    fireEvent.click(screen.getByRole("button", { name: "Use live V as zero" }));
+    expect((screen.getByLabelText("Volts min (0 bar)") as HTMLInputElement).value).toBe("0.512");
+
+    // Compute and save brew flow rate from 12.5 ml in 10 s -> 1.25 ml/s.
+    fireEvent.change(screen.getByLabelText("Measured yield (ml)"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save 1.25 ml/s" }));
+    await waitFor(() => {
+      expect(screen.getByText("1 override")).toBeInTheDocument();
+    });
+    expect(calls.some((c) => c.method === "PATCH" && c.url === "/calibration")).toBe(true);
+
+    // Compute and save grinder rate from 16.0 g in 10 s -> 1.60 g/s.
+    fireEvent.change(screen.getByLabelText("Measured dose (g)"), { target: { value: "16.0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save 1.60 g/s" }));
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (c) =>
+            c.method === "PATCH" &&
+            (c.body as Record<string, number>)?.grind_rate_g_s === 1.6,
+        ),
+      ).toBe(true);
+    });
+
+    // Reset to defaults restores baseline.
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
+    await waitFor(() => {
+      expect(screen.getByText("Using defaults")).toBeInTheDocument();
+    });
+    expect(onUpdated).toHaveBeenCalled();
   });
 });

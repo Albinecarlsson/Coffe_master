@@ -120,10 +120,12 @@ class ControlLoop:
             )
             if not reading.ok or tank_blocked:
                 # fail-safe: heater off (dry-fire protection or sensor fault)
-                self.pid.reset()
+                with self._lock:
+                    self.pid.reset()
                 self.heater.set_power(0.0)
             elif enabled:
-                power = self.pid.update(setpoint_c, reading.celsius, dt)
+                with self._lock:
+                    power = self.pid.update(setpoint_c, reading.celsius, dt)
                 self.heater.set_power(power)
             else:
                 self.heater.set_power(0.0)
@@ -148,3 +150,11 @@ class ControlLoop:
     def set_setpoint(self, setpoint_c: float) -> None:
         with self._lock:
             self.setpoint_c = setpoint_c
+
+    def set_pid_gains(self, kp: float, ki: float, kd: float) -> None:
+        """Update PID gains live and reset integrator/derivative state to avoid spikes."""
+        with self._lock:
+            self.pid.kp = float(kp)
+            self.pid.ki = float(ki)
+            self.pid.kd = float(kd)
+            self.pid.reset()

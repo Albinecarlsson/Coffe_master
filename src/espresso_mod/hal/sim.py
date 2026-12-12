@@ -5,6 +5,7 @@ import random
 import time
 from dataclasses import dataclass
 
+from espresso_mod.domain.pressure import PressureTransducer
 from espresso_mod.hal.base import (
     GrinderActuator,
     HeaterActuator,
@@ -60,6 +61,7 @@ class SimPlant(
         # to draw water, and callers that only drive the valve must keep working.
         self._pump_on = True
         self._pressure_bar = 0.0
+        self._transducer = PressureTransducer()
         self.has_water = bool(has_water)
         self._params = params
         self._last_ts = time.monotonic()
@@ -130,7 +132,28 @@ class SimPlant(
         # No step() here: the temperature read drives the plant clock, and two
         # readers stepping would advance the model twice as fast.
         noise = random.gauss(0.0, self._params.pressure_noise_sigma)
-        return PressureReading(bar=max(0.0, self._pressure_bar + noise), ok=True)
+        physical_bar = max(0.0, self._pressure_bar + noise)
+        # Simulate a nominal 0.5-4.5 V ratiometric 0-16 bar sender through a 2:1 divider,
+        # then convert via the active transducer span so live zero/span calibration
+        # immediately changes the reported bar in sim mode too.
+        sensor_volts = 0.5 + (min(16.0, physical_bar) / 16.0) * 4.0
+        adc_volts = sensor_volts / self._transducer.divider
+        return PressureReading(
+            bar=self._transducer.bar(adc_volts),
+            ok=True,
+            volts=sensor_volts,
+            adc_volts=adc_volts,
+        )
+
+    def set_voltage_span(self, volts_min: float, volts_max: float) -> None:
+        """Update the simulated sender's calibration span live."""
+        cur = self._transducer
+        self._transducer = PressureTransducer(
+            bar_max=cur.bar_max,
+            volts_min=volts_min,
+            volts_max=volts_max,
+            divider=cur.divider,
+        )
 
     # TankSensor
     def read_tank(self) -> TankReading:

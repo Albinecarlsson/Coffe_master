@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ControlEnable(BaseModel):
@@ -27,6 +27,8 @@ class State(BaseModel):
     pressure_bar: float | None = None
     pressure_ok: bool = False
     pressure_fault: str | None = None
+    pressure_volts: float | None = None
+    pressure_adc_volts: float | None = None
     # None when no tank sensor is configured or it could not be read.
     tank_has_water: bool | None = None
     tank_ok: bool = False
@@ -142,8 +144,61 @@ class DashboardSnapshot(BaseModel):
 
     state: State
     shot: ShotStatus
+    pour: PourStatus
     grind: GrindStatus
     telemetry: TelemetryResponse
+
+
+# ---- Calibration & live PID tuning ----
+
+
+class CalibrationValues(BaseModel):
+    """Validated calibration constants and PID gains."""
+
+    pid_kp: float = Field(0.08, ge=0.0, le=5.0)
+    pid_ki: float = Field(0.02, ge=0.0, le=2.0)
+    pid_kd: float = Field(0.01, ge=0.0, le=2.0)
+    brew_flow_ml_s: float = Field(1.1, ge=0.1, le=20.0)
+    grind_rate_g_s: float = Field(1.5, ge=0.1, le=20.0)
+    preinfusion_target_bar: float = Field(2.0, ge=0.0, le=12.0)
+    pressure_volts_min: float = Field(0.5, ge=0.0, le=4.5)
+    pressure_volts_max: float = Field(4.5, ge=0.5, le=5.5)
+
+    @model_validator(mode="after")
+    def _check_voltage_span(self) -> CalibrationValues:
+        if self.pressure_volts_max - self.pressure_volts_min < 0.1:
+            raise ValueError(
+                f"pressure_volts_max ({self.pressure_volts_max}) must exceed "
+                f"pressure_volts_min ({self.pressure_volts_min}) by at least 0.1 V"
+            )
+        return self
+
+
+class CalibrationUpdate(BaseModel):
+    """Partial update payload for PATCH /calibration."""
+
+    pid_kp: float | None = Field(None, ge=0.0, le=5.0)
+    pid_ki: float | None = Field(None, ge=0.0, le=2.0)
+    pid_kd: float | None = Field(None, ge=0.0, le=2.0)
+    brew_flow_ml_s: float | None = Field(None, ge=0.1, le=20.0)
+    grind_rate_g_s: float | None = Field(None, ge=0.1, le=20.0)
+    preinfusion_target_bar: float | None = Field(None, ge=0.0, le=12.0)
+    pressure_volts_min: float | None = Field(None, ge=0.0, le=4.5)
+    pressure_volts_max: float | None = Field(None, ge=0.5, le=5.5)
+
+
+class CalibrationState(BaseModel):
+    """Effective calibration values alongside .env defaults and overridden keys."""
+
+    values: CalibrationValues
+    defaults: CalibrationValues
+    overridden: list[str]
+
+
+class TimedCalibrationCmd(BaseModel):
+    """Duration for a guided timed pour or grind calibration run."""
+
+    seconds: float = Field(10.0, ge=1.0, le=60.0)
 
 
 # ---- History ----
