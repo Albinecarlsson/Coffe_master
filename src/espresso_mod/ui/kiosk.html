@@ -274,9 +274,130 @@
       }
       .drink:hover .cup { color: var(--accent); }
 
+      /* ---- grinder ---- */
+
+      .grinder-block { margin-top: 22px; }
+      .grinder-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .grinder-head .section { margin: 0; }
+      .hopper-tag {
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .hopper-tag.ok { color: var(--ok); border-color: rgba(124, 196, 140, 0.32); }
+      .hopper-tag.warn { color: var(--warn); border-color: rgba(232, 176, 113, 0.45); background: rgba(232, 176, 113, 0.08); }
+      .hopper-tag.bad { color: var(--danger); border-color: rgba(232, 105, 92, 0.45); background: rgba(232, 105, 92, 0.08); }
+
+      .grinder-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .grind-presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        flex: 1 1 auto;
+      }
+      .grind-btn {
+        appearance: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 54px;
+        padding: 10px 16px;
+        flex: 1 1 135px;
+        cursor: pointer;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: linear-gradient(165deg, #241b14 0%, #1a1310 78%);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        transition: transform 0.12s ease, border-color 0.18s ease, opacity 0.18s ease;
+      }
+      @media (hover: hover) {
+        .grind-btn:hover { transform: translateY(-1px); border-color: rgba(232, 176, 113, 0.4); }
+      }
+      .grind-btn:active { transform: scale(0.98); border-color: var(--accent); }
+      .grind-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .grind-btn[disabled] { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+      .grind-btn .g-name {
+        font-family: var(--serif);
+        font-size: 17px;
+        font-weight: 500;
+      }
+
+      .grind-custom {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.025);
+      }
+      .step-btn {
+        appearance: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .step-btn:active { transform: scale(0.95); border-color: var(--accent); }
+      .step-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .custom-grams {
+        min-width: 64px;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .grind-go {
+        appearance: none;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(232, 176, 113, 0.4);
+        background: rgba(232, 176, 113, 0.16);
+        color: var(--accent);
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.12s ease, background 0.18s ease, opacity 0.18s ease;
+      }
+      .grind-go:active { transform: scale(0.97); }
+      .grind-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .grind-go[disabled] { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+      .grind-icon { width: 58px; height: 58px; color: var(--accent); display: block; }
+      .overlay.show .grind-icon.live { animation: grind-pulse 1.1s ease-in-out infinite; }
+      @keyframes grind-pulse {
+        0%, 100% { transform: scale(1); opacity: 0.85; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+
       /* ---- recent ---- */
 
-      .recent-block { margin-top: 34px; padding-top: 0; }
+      .recent-block { margin-top: 24px; padding-top: 0; }
       .section {
         margin: 0 0 10px;
         font-size: 11px;
@@ -725,6 +846,22 @@
 
       <div id="drinks" class="drinks"></div>
 
+      <section id="grinderBlock" class="grinder-block">
+        <div class="grinder-head">
+          <h2 class="section">Grinder</h2>
+          <span id="hopperTag" class="hopper-tag">Hopper --</span>
+        </div>
+        <div class="grinder-bar">
+          <div id="grindPresets" class="grind-presets"></div>
+          <div class="grind-custom" aria-label="Custom grind dose">
+            <button id="btnGramsDown" class="step-btn" type="button" aria-label="Decrease dose">−</button>
+            <span id="customGrams" class="custom-grams">18.0 g</span>
+            <button id="btnGramsUp" class="step-btn" type="button" aria-label="Increase dose">+</button>
+            <button id="btnCustomGrind" class="grind-go" type="button">Grind</button>
+          </div>
+        </div>
+      </section>
+
       <section class="recent-block">
         <h2 class="section">Recently poured</h2>
         <div id="recent" class="recent"></div>
@@ -804,6 +941,34 @@
       </div>
     </div>
 
+    <div id="grindOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="Grind in progress">
+      <div class="pour-card">
+        <div class="pour-top">
+          <div>
+            <div id="grindName" class="pour-name">Grind</div>
+            <div id="grindState" class="pour-state">Grinding</div>
+          </div>
+          <svg id="grindIcon" class="grind-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <ellipse cx="32" cy="32" rx="18" ry="24" transform="rotate(-24 32 32)"
+                     fill="none" stroke="currentColor" stroke-width="2.6" />
+            <path d="M23 14c7 9 3 18 9 27 3 4 6 6 9 9"
+                  fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="pour-numbers">
+          <span id="grindG" class="big-num">0.0</span>
+          <span class="of">/ <span id="grindTarget">0.0</span> g</span>
+        </div>
+        <div class="track"><div id="grindProgress"></div></div>
+
+        <div class="pour-foot">
+          <span id="grindTime" class="pour-time">0.0 s</span>
+          <button id="btnGrindCancel" class="action danger" type="button">Stop</button>
+        </div>
+      </div>
+    </div>
+
     <div id="toast" class="toast"></div>
 
     <script>
@@ -813,8 +978,14 @@
       const CUP_PATH = "M13 17h38l-4.3 36.6A7 7 0 0 1 39.8 60H24.2a7 7 0 0 1-6.9-6.4L13 17Z";
 
       let drinks = [];
+      let grindPresets = [];
+      let grindEnabled = true;
+      let customGrams = 18.0;
+      let maxGrindGrams = 45.0;
       let pourState = "idle";
+      let grindState = "idle";
       let overlayHideAt = 0;
+      let grindHideAt = 0;
       let busy = false;
 
       // Idle screen: after a minute without a touch, turn into a clock.
@@ -829,8 +1000,13 @@
         return r.json();
       }
 
-      async function apiPost(path) {
-        const r = await fetch(`${API_BASE}${path}`, { method: "POST" });
+      async function apiPost(path, bodyObj = null) {
+        const opts = { method: "POST" };
+        if (bodyObj !== null) {
+          opts.headers = { "Content-Type": "application/json" };
+          opts.body = JSON.stringify(bodyObj);
+        }
+        const r = await fetch(`${API_BASE}${path}`, opts);
         const text = await r.text();
         let body = null;
         try { body = text ? JSON.parse(text) : null; } catch { body = { detail: text }; }
@@ -940,14 +1116,14 @@
         return `${Math.round(seconds / 86400)} d ago`;
       }
 
-      function showToast(message, retry) {
+      function showToast(message, retry, retryLabel = "Pour anyway") {
         const t = el("toast");
         t.textContent = message;
         if (retry) {
           const b = document.createElement("button");
           b.className = "retry";
           b.type = "button";
-          b.textContent = "Pour anyway";
+          b.textContent = retryLabel;
           b.onclick = () => { hideToast(); retry(); };
           t.appendChild(b);
         }
@@ -1021,6 +1197,167 @@
       async function cancel() {
         try { await apiPost("/drinks/cancel"); } catch (e) { showToast(e.message); }
         refresh();
+      }
+
+      // ---- grinder ----
+
+      function renderCustomGrams() {
+        el("customGrams").textContent = `${customGrams.toFixed(1)} g`;
+      }
+
+      function adjustGrams(delta) {
+        const next = Math.round((customGrams + delta) * 2) / 2;
+        customGrams = Math.max(0.5, Math.min(maxGrindGrams, next));
+        renderCustomGrams();
+      }
+
+      async function loadGrinder() {
+        const body = await apiGet("/grinder/presets");
+        grindEnabled = Boolean(body.enabled);
+        grindPresets = body.presets || [];
+        maxGrindGrams = Math.max(1.0, Math.floor(body.max_grams * 2) / 2);
+        customGrams = Math.min(customGrams, maxGrindGrams);
+        renderCustomGrams();
+
+        const block = el("grinderBlock");
+        block.style.display = grindEnabled ? "" : "none";
+        if (!grindEnabled) return;
+
+        const wrap = el("grindPresets");
+        wrap.innerHTML = "";
+        for (const p of grindPresets) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "grind-btn";
+          b.dataset.preset = p.key;
+          const name = document.createElement("span");
+          name.className = "g-name";
+          name.textContent = p.name;
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = `${p.grams.toFixed(0)} g`;
+          b.append(name, chip);
+          b.onclick = () => grindPreset(p.key, false);
+          wrap.appendChild(b);
+        }
+      }
+
+      async function grindPreset(key, force) {
+        if (busy) return;
+        busy = true;
+        try {
+          await apiPost(`/grinder/grind/${encodeURIComponent(key)}${force ? "?force=true" : ""}`);
+          hideToast();
+        } catch (e) {
+          if (e.status === 409 && !force && /hopper|empty/i.test(e.message)) {
+            showToast(e.message, () => grindPreset(key, true), "Grind anyway");
+          } else {
+            showToast(e.message);
+          }
+        } finally {
+          busy = false;
+          refresh();
+        }
+      }
+
+      async function grindCustom(force) {
+        if (busy) return;
+        busy = true;
+        try {
+          await apiPost(`/grinder/grind${force ? "?force=true" : ""}`, { grams: customGrams });
+          hideToast();
+        } catch (e) {
+          if (e.status === 409 && !force && /hopper|empty/i.test(e.message)) {
+            showToast(e.message, () => grindCustom(true), "Grind anyway");
+          } else {
+            showToast(e.message);
+          }
+        } finally {
+          busy = false;
+          refresh();
+        }
+      }
+
+      async function cancelGrind() {
+        try { await apiPost("/grinder/cancel"); } catch (e) { showToast(e.message); }
+        refresh();
+      }
+
+      function fillGrindCard(grind, label, tone) {
+        const found = grindPresets.find((p) => p.key === grind.preset);
+        el("grindName").textContent = found
+          ? found.name
+          : grind.preset === "custom"
+            ? "Custom dose"
+            : grind.preset || "Grind";
+        el("grindState").textContent = label;
+        el("grindState").className = `pour-state ${tone}`;
+        el("grindIcon").classList.toggle("live", tone === "live");
+        el("grindG").textContent = grind.delivered_g.toFixed(1);
+        el("grindTarget").textContent = grind.target_g.toFixed(1);
+        el("grindTime").textContent = `${grind.elapsed_s.toFixed(1)} / ${grind.target_s.toFixed(1)} s`;
+
+        const pct = grind.target_g > 0
+          ? Math.max(0, Math.min(1, grind.delivered_g / grind.target_g))
+          : 0;
+        el("grindProgress").style.width = `${(pct * 100).toFixed(1)}%`;
+      }
+
+      function renderGrind(status) {
+        const grind = status.grind;
+        if (!grind) return;
+
+        el("grinderBlock").style.display = grind.enabled ? "" : "none";
+        const tag = el("hopperTag");
+        tag.className = "hopper-tag";
+        tag.title = "";
+        if (!grind.hopper_ok) {
+          const missing = /no hopper/i.test(grind.hopper_fault || "");
+          tag.textContent = missing ? "No hopper sensor" : "Hopper fault";
+          tag.title = grind.hopper_fault || "";
+          if (!missing) tag.classList.add("bad");
+        } else if (grind.hopper_has_beans) {
+          tag.textContent = "Hopper OK";
+          tag.classList.add("ok");
+        } else {
+          tag.textContent = "Hopper empty";
+          tag.classList.add("warn");
+        }
+
+        const running = grind.state === "grinding";
+        for (const b of document.querySelectorAll(".grind-btn")) {
+          b.disabled = !grind.enabled || running;
+        }
+        el("btnCustomGrind").disabled = !grind.enabled || running;
+
+        const prev = grindState;
+        grindState = grind.state;
+        const overlay = el("grindOverlay");
+
+        if (grind.state === "grinding") {
+          grindHideAt = 0;
+          fillGrindCard(grind, "Grinding", "live");
+          el("btnGrindCancel").style.display = "";
+          overlay.classList.add("show");
+          return;
+        }
+
+        if (prev === "grinding") {
+          grindHideAt = Date.now() + (grind.state === "done" ? 2200 : 3800);
+          const label = grind.state === "done" ? "Done" : grind.state === "canceled" ? "Stopped" : "Error";
+          fillGrindCard(grind, label, grind.state === "done" ? "done" : "stopped");
+          el("btnGrindCancel").style.display = "none";
+          overlay.classList.add("show");
+          return;
+        }
+
+        if (grindHideAt && Date.now() < grindHideAt) {
+          fillGrindCard(grind, el("grindState").textContent, grind.state === "done" ? "done" : "stopped");
+          return;
+        }
+
+        grindHideAt = 0;
+        overlay.classList.remove("show");
       }
 
       // ---- history ----
@@ -1161,10 +1498,13 @@
           const status = await apiGet("/kiosk/status");
           renderReady(status);
           renderPour(status);
+          renderGrind(status);
 
-          // Attract only when the screen is calm: no pour card, no fault. A
+          // Attract only when the screen is calm: no pour/grind card, no fault. A
           // hidden problem must stay visible, so a fault cancels the idle view.
-          const overlayShown = el("pourOverlay").classList.contains("show");
+          const overlayShown =
+            el("pourOverlay").classList.contains("show") ||
+            el("grindOverlay").classList.contains("show");
           const calm = !overlayShown && !status.control_error && status.temp_ok;
           if (attractDue() && calm) {
             renderAttract(status);
@@ -1183,11 +1523,16 @@
 
       async function loop() {
         await refresh();
-        // poll faster while the cup is filling so the numbers and bar move smoothly
-        setTimeout(loop, pourState === "pouring" ? 200 : 1000);
+        // poll faster while pouring or grinding so the numbers and bar move smoothly
+        const active = pourState === "pouring" || grindState === "grinding";
+        setTimeout(loop, active ? 200 : 1000);
       }
 
       el("btnCancel").onclick = cancel;
+      el("btnGrindCancel").onclick = cancelGrind;
+      el("btnGramsDown").onclick = () => adjustGrams(-0.5);
+      el("btnGramsUp").onclick = () => adjustGrams(0.5);
+      el("btnCustomGrind").onclick = () => grindCustom(false);
       el("pourCup").innerHTML = cupMarkup("cup-pour");
       setCupLevel(el("pourCup"), 0);
       el("attractCup").innerHTML = cupMarkup("cup-attract");
@@ -1204,6 +1549,7 @@
 
       (async function main() {
         await loadDrinks().catch((e) => showToast(`Could not load drinks: ${e.message}`));
+        await loadGrinder().catch((e) => showToast(`Could not load grinder: ${e.message}`));
         loadHistory();
         loop();
       })();

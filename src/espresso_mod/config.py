@@ -61,6 +61,22 @@ class Settings(BaseModel):
     # timed pulse. Needs a healthy sender; a faulty reading changes nothing.
     preinfusion_target_bar: float = float(os.getenv("PREINFUSION_TARGET_BAR", "2.0"))
 
+    # Grinder (Phase 5: built-in motor behind an inductive-load relay)
+    # Disable while the grinder relay is not wired yet.
+    grinder_enabled: bool = _get_bool("GRINDER_ENABLED", True)
+    grinder_gpio_pin: int = int(os.getenv("GRINDER_GPIO_PIN", "23"))
+    grinder_active_high: bool = _get_bool("GRINDER_ACTIVE_HIGH", True)
+    # Optional hopper-empty sensor (IR beam-break, capacitive or microswitch).
+    # Disabled by default until fitted; when enabled, grinding refuses an empty
+    # hopper or sensor fault unless forced.
+    grinder_hopper_enabled: bool = _get_bool("GRINDER_HOPPER_ENABLED", False)
+    grinder_hopper_gpio_pin: int = int(os.getenv("GRINDER_HOPPER_GPIO_PIN", "24"))
+    grinder_hopper_pull_up: bool = _get_bool("GRINDER_HOPPER_PULL_UP", True)
+    # Calibrated grind rate in g/s: weigh a timed grind on a 0.1 g scale.
+    grind_rate_g_s: float = float(os.getenv("GRIND_RATE_G_S", "1.5"))
+    # Hard safety cap on a single grind run (seconds).
+    grinder_max_s: float = float(os.getenv("GRINDER_MAX_S", "30.0"))
+
     # Shot history (SQLite). Created lazily on the first pour.
     history_db_path: str = os.getenv("HISTORY_DB_PATH", "data/history.db")
 

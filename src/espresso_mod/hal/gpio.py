@@ -13,7 +13,14 @@ import threading
 from typing import Protocol, cast
 
 from espresso_mod.domain.clock import Clock, SystemClock
-from espresso_mod.hal.base import HeaterActuator, PumpActuator, ValveActuator
+from espresso_mod.hal.base import (
+    GrinderActuator,
+    HeaterActuator,
+    HopperReading,
+    HopperSensor,
+    PumpActuator,
+    ValveActuator,
+)
 
 # A solenoid has two states, so a fractional demand cannot be honoured: any
 # demand above this threshold opens it fully. The threshold is a deadband, not a
@@ -33,6 +40,18 @@ class OutputPin(Protocol):
 
     def on(self) -> None: ...
     def off(self) -> None: ...
+    def close(self) -> None: ...
+
+
+class InputPin(Protocol):
+    """A digital input line whose ``is_active`` reflects the sensed state.
+
+    ``gpiozero.DigitalInputDevice`` satisfies this; ``pull_up`` sets the idle
+    bias so ``is_active`` is True when the switch or sensor closes.
+    """
+
+    @property
+    def is_active(self) -> bool: ...
     def close(self) -> None: ...
 
 
@@ -187,6 +206,41 @@ class GpioPump(SwitchedOutput, PumpActuator):
         self._set(bool(on))
 
 
+class GpioGrinder(SwitchedOutput, GrinderActuator):
+    """Built-in burr grinder driver.
+
+    The grinder's AC induction motor sits on the mains side behind a relay
+    rated for an inductive motor load with an RC snubber (not a cheap SSR rated
+    only for resistive heaters). Keep the physical grinder button wired so the
+    grinder stays usable if the Pi is down.
+    """
+
+    def set_on(self, on: bool) -> None:
+        self._set(bool(on))
+
+
+class GpioHopperSensor(HopperSensor):
+    """Bean hopper presence sensor on a GPIO input pin.
+
+    Works with an IR beam-break, capacitive proximity sensor or microswitch
+    wired so ``is_active`` is True while beans are present. Any read error
+    becomes ``ok=False`` rather than a plausible-looking "has beans" reading.
+    """
+
+    def __init__(self, pin: InputPin) -> None:
+        self._pin = pin
+
+    def read_hopper(self) -> HopperReading:
+        try:
+            return HopperReading(has_beans=bool(self._pin.is_active), ok=True)
+        except Exception as e:  # noqa: BLE001
+            return HopperReading(has_beans=False, ok=False, fault=f"{type(e).__name__}: {e}")
+
+    def close(self) -> None:
+        """Release the underlying GPIO input pin."""
+        self._pin.close()
+
+
 def open_output_pin(pin: int, *, active_high: bool = True) -> OutputPin:  # pragma: no cover
     """Open a GPIO line as a digital output, starting de-energised.
 
@@ -196,3 +250,14 @@ def open_output_pin(pin: int, *, active_high: bool = True) -> OutputPin:  # prag
 
     device = DigitalOutputDevice(pin, active_high=active_high, initial_value=False)
     return cast(OutputPin, device)
+
+
+def open_input_pin(pin: int, *, pull_up: bool = True) -> InputPin:  # pragma: no cover
+    """Open a GPIO line as a digital input.
+
+    Lazy-imports ``gpiozero`` so this module stays importable off a Raspberry Pi.
+    """
+    from gpiozero import DigitalInputDevice
+
+    device = DigitalInputDevice(pin, pull_up=pull_up)
+    return cast(InputPin, device)

@@ -385,6 +385,60 @@
         </section>
       </div>
 
+      <section class="card" id="grinderCard">
+        <h2>Grinder</h2>
+        <div class="split">
+          <div class="stack">
+            <div class="group">
+              <span class="group-label">Presets</span>
+              <div id="grindPresetButtons" class="control-grid three"></div>
+            </div>
+
+            <div class="group">
+              <span class="group-label">Custom dose (g)</span>
+              <div class="field-row">
+                <input id="grindGramsInput" type="number" step="0.5" min="0.5" max="45" value="18.0"
+                       aria-label="Custom dose (g)" />
+                <button id="btnGrindCustom" class="primary">Grind</button>
+              </div>
+            </div>
+
+            <div class="control-grid full">
+              <button id="btnGrindCancel" class="danger">Stop grinder</button>
+            </div>
+
+            <div id="grindHint" class="hint"></div>
+          </div>
+
+          <div class="stack">
+            <div class="row" style="justify-content: space-between">
+              <span id="grinderPill" class="pill">Grinder: --</span>
+              <span id="hopperPill" class="pill">Hopper: --</span>
+            </div>
+
+            <div class="kv">
+              <div class="k">Dose</div>
+              <div class="v" style="font-size: 18px">
+                <span id="grindDelivered">--</span><span class="small"> / <span id="grindTarget">--</span> g</span>
+              </div>
+
+              <div class="k">Elapsed</div>
+              <div class="v" style="font-size: 16px">
+                <span id="grindElapsed">--</span><span class="small"> / <span id="grindTargetS">--</span> s</span>
+              </div>
+
+              <div class="k">Preset</div>
+              <div class="v" style="font-size: 16px"><span id="grindPreset">--</span></div>
+
+              <div class="k">Message</div>
+              <div class="v" style="font-size: 14px; font-weight: 600; color: var(--muted);">
+                <span id="grindMsg">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="card">
         <div class="row" style="justify-content: space-between; align-items: end;">
           <div>
@@ -423,7 +477,14 @@
         const opts = { method: "POST", headers: { "Content-Type": "application/json" } };
         if (bodyObj !== null) opts.body = JSON.stringify(bodyObj);
         const r = await fetch(`${API_BASE}${path}`, opts);
-        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+        if (!r.ok) {
+          let detail = `${r.status} ${r.statusText}`;
+          try {
+            const body = await r.json();
+            if (body && body.detail) detail = body.detail;
+          } catch {}
+          throw new Error(detail);
+        }
         return await r.json();
       }
 
@@ -490,6 +551,18 @@
       const elShotElapsed = document.getElementById("shotElapsed");
       const elShotMsg = document.getElementById("shotMsg");
 
+      const elGrinderPill = document.getElementById("grinderPill");
+      const elHopperPill = document.getElementById("hopperPill");
+      const elGrindDelivered = document.getElementById("grindDelivered");
+      const elGrindTarget = document.getElementById("grindTarget");
+      const elGrindElapsed = document.getElementById("grindElapsed");
+      const elGrindTargetS = document.getElementById("grindTargetS");
+      const elGrindPreset = document.getElementById("grindPreset");
+      const elGrindMsg = document.getElementById("grindMsg");
+      const elGrindHint = document.getElementById("grindHint");
+      const elGrindPresetButtons = document.getElementById("grindPresetButtons");
+      const grindGramsInput = document.getElementById("grindGramsInput");
+
       const setpointInput = document.getElementById("setpointInput");
 
       const profileSelect = document.getElementById("profileSelect");
@@ -523,6 +596,48 @@
       document.getElementById("btnShotCancel").onclick = async () => {
         await apiPost("/shot/cancel");
       };
+
+      async function runGrind(path, bodyObj=null) {
+        try {
+          await apiPost(path, bodyObj);
+          elGrindMsg.textContent = "Started";
+        } catch (e) {
+          elGrindMsg.textContent = e.message;
+        }
+        await refreshGrinder();
+      }
+
+      document.getElementById("btnGrindCustom").onclick = async () => {
+        const g = Number(grindGramsInput.value);
+        await runGrind("/grinder/grind", { grams: g });
+      };
+      document.getElementById("btnGrindCancel").onclick = async () => {
+        await apiPost("/grinder/cancel");
+        await refreshGrinder();
+      };
+
+      async function loadGrinderPresets() {
+        try {
+          const cfg = await apiGet("/grinder/presets");
+          grindGramsInput.max = String(cfg.max_grams.toFixed(1));
+          elGrindHint.textContent = cfg.enabled
+            ? `Time based at ${cfg.grind_rate_g_s.toFixed(2)} g/s · safety cap ${cfg.max_grind_s.toFixed(0)} s (${cfg.max_grams.toFixed(0)} g).`
+            : "Grinder control is disabled (GRINDER_ENABLED=false).";
+          elGrindPresetButtons.innerHTML = "";
+          for (const p of cfg.presets || []) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "primary";
+            btn.textContent = `${p.name} (${p.grams.toFixed(0)} g)`;
+            btn.disabled = !cfg.enabled;
+            btn.onclick = () => runGrind(`/grinder/grind/${encodeURIComponent(p.key)}`);
+            elGrindPresetButtons.appendChild(btn);
+          }
+          document.getElementById("btnGrindCustom").disabled = !cfg.enabled;
+        } catch (e) {
+          console.error("Failed to load grinder presets:", e);
+        }
+      }
 
       document.getElementById("btnApplyWindow").onclick = async () => {
         const v = Number(secondsInput.value);
@@ -627,6 +742,45 @@ async function loadProfiles() {
         elShotMsg.textContent = st.message ?? "--";
       }
 
+      async function refreshGrinder() {
+        const g = await apiGet("/grinder/status");
+        elGrindDelivered.textContent = fmt(g.delivered_g ?? 0, 1);
+        elGrindTarget.textContent = fmt(g.target_g ?? 0, 1);
+        elGrindElapsed.textContent = fmt(g.elapsed_s ?? 0, 1);
+        elGrindTargetS.textContent = fmt(g.target_s ?? 0, 1);
+        elGrindPreset.textContent = g.preset ?? "--";
+        if (g.message) elGrindMsg.textContent = g.message;
+
+        elGrinderPill.className = "pill";
+        if (!g.enabled) {
+          elGrinderPill.textContent = "Grinder: DISABLED";
+        } else if (g.state === "grinding") {
+          elGrinderPill.classList.add("warn");
+          elGrinderPill.textContent = "Grinder: GRINDING";
+        } else if (g.state === "error") {
+          elGrinderPill.classList.add("bad");
+          elGrinderPill.textContent = "Grinder: ERROR";
+        } else {
+          elGrinderPill.classList.add("ok");
+          elGrinderPill.textContent = `Grinder: ${(g.state || "idle").toUpperCase()}`;
+        }
+
+        elHopperPill.className = "pill";
+        elHopperPill.title = "";
+        if (!g.hopper_ok) {
+          const missing = /no hopper/i.test(g.hopper_fault || "");
+          if (!missing) elHopperPill.classList.add("bad");
+          elHopperPill.textContent = missing ? "Hopper: --" : "Hopper: FAULT";
+          elHopperPill.title = g.hopper_fault || "";
+        } else if (g.hopper_has_beans) {
+          elHopperPill.classList.add("ok");
+          elHopperPill.textContent = "Hopper: OK";
+        } else {
+          elHopperPill.classList.add("warn");
+          elHopperPill.textContent = "Hopper: EMPTY";
+        }
+      }
+
       async function refreshTelemetry() {
         const seconds = Number(secondsInput.value);
         const now = Date.now();
@@ -654,7 +808,7 @@ async function loadProfiles() {
 
       async function loop() {
         try {
-          await Promise.all([refreshState(), refreshShot()]);
+          await Promise.all([refreshState(), refreshShot(), refreshGrinder()]);
           await refreshTelemetry();
         } catch (e) {
           console.error(e);
@@ -666,6 +820,7 @@ async function loadProfiles() {
       // initial
       secondsLabel.textContent = String(Number(secondsInput.value));
       loadProfiles();
+      loadGrinderPresets();
       loop();
     </script>
   </body>

@@ -76,6 +76,43 @@ class PourStatus(BaseModel):
     elapsed_s: float = 0.0
     message: str | None = None
 
+
+# ---- Grinder ----
+
+
+class GrindPresetOut(BaseModel):
+    key: str
+    name: str
+    grams: float
+    description: str
+
+
+class GrindConfigOut(BaseModel):
+    enabled: bool
+    presets: list[GrindPresetOut]
+    grind_rate_g_s: float
+    max_grind_s: float
+    max_grams: float
+
+
+class GrindCmd(BaseModel):
+    grams: float = Field(..., gt=0.0)
+
+
+class GrindStatus(BaseModel):
+    enabled: bool = True
+    state: str = "idle"  # "idle" | "grinding" | "done" | "canceled" | "error" | "disabled"
+    preset: str | None = None
+    target_g: float = 0.0
+    delivered_g: float = 0.0
+    target_s: float = 0.0
+    elapsed_s: float = 0.0
+    message: str | None = None
+    hopper_has_beans: bool | None = None
+    hopper_ok: bool = False
+    hopper_fault: str | None = None
+
+
 class KioskStatus(BaseModel):
     """Everything the kiosk screen needs, in one poll."""
 
@@ -90,6 +127,7 @@ class KioskStatus(BaseModel):
     pressure_ok: bool = False
     pressure_fault: str | None = None
     pour: PourStatus
+    grind: GrindStatus = Field(default_factory=GrindStatus)
 
 
 # ---- History ----

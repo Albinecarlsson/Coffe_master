@@ -8,7 +8,7 @@ import pytest
 from espresso_mod.config import settings
 from espresso_mod.domain.drinks import DRINKS
 from espresso_mod.hal.base import PressureReading, TempReading
-from espresso_mod.hal.gpio import GpioHeater, GpioPump, GpioValve
+from espresso_mod.hal.gpio import GpioGrinder, GpioHeater, GpioHopperSensor, GpioPump, GpioValve
 from espresso_mod.services import runtime as runtime_module
 from espresso_mod.services.doser import PourState
 
@@ -39,6 +39,15 @@ class FakePin:
 
     def off(self) -> None:
         self.is_on = False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class FakeInputPin:
+    def __init__(self, *, active: bool = True) -> None:
+        self.is_active = active
+        self.closed = False
 
     def close(self) -> None:
         self.closed = True
@@ -75,12 +84,15 @@ def test_rtd_mode_builds_the_real_hardware_stack(monkeypatch):
         assert isinstance(runtime.valve, GpioValve)
         assert isinstance(runtime.pump, GpioPump)
         assert isinstance(runtime.pressure, FakePressure)
+        assert isinstance(runtime.grinder_actuator, GpioGrinder)
+        assert runtime.hopper is None
 
         # the pins came from configuration, and all start de-energised
         assert set(pins) == {
             settings.heater_gpio_pin,
             settings.valve_gpio_pin,
             settings.pump_gpio_pin,
+            settings.grinder_gpio_pin,
         }
         assert not any(pin.is_on for pin in pins.values())
 
@@ -95,6 +107,34 @@ def test_rtd_mode_builds_the_real_hardware_stack(monkeypatch):
     assert all(pin.closed for pin in pins.values())
     assert isinstance(runtime.pressure, FakePressure)
     assert runtime.pressure.closed
+
+
+def test_rtd_mode_wires_optional_hopper_sensor_and_releases_it(monkeypatch):
+    input_pins: dict[int, FakeInputPin] = {}
+
+    def fake_open_input(number: int, *, pull_up: bool = True) -> FakeInputPin:
+        device = FakeInputPin(active=True)
+        input_pins[number] = device
+        return device
+
+    monkeypatch.setattr(settings, "hardware_mode", "rtd")
+    monkeypatch.setattr(settings, "heater_window_s", 0.02)
+    monkeypatch.setattr(settings, "pressure_enabled", False)
+    monkeypatch.setattr(settings, "grinder_enabled", True)
+    monkeypatch.setattr(settings, "grinder_hopper_enabled", True)
+    monkeypatch.setattr(runtime_module, "open_sensor", lambda **kwargs: FakeSensor())
+    monkeypatch.setattr(runtime_module, "open_output_pin", lambda *a, **kw: FakePin())
+    monkeypatch.setattr(runtime_module, "open_input_pin", fake_open_input)
+
+    runtime = runtime_module.Runtime()
+    try:
+        assert isinstance(runtime.hopper, GpioHopperSensor)
+        assert runtime.hopper.read_hopper().has_beans is True
+        assert set(input_pins) == {settings.grinder_hopper_gpio_pin}
+    finally:
+        runtime.stop()
+
+    assert input_pins[settings.grinder_hopper_gpio_pin].closed
 
 
 def test_rtd_mode_pours_through_the_pump_and_valve(monkeypatch):

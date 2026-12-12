@@ -179,7 +179,7 @@ This is the step that changes the coffee. Everything after it is convenience.
 The solenoid gets no hidden throttling: any non-zero demand opens it fully, and
 the software no longer pretends otherwise.
 
-### Phase 5 — Grinder integration
+### Phase 5 — Grinder integration (timed control + hopper interlock written)
 
 The Brio's grinder is built into the chassis, so this is not a separate appliance to
 wire up — it is a second motor inside the machine you already have open. That makes
@@ -192,11 +192,13 @@ mains load to the same enclosure.
 - **Switch it with a proper relay**, rated for an inductive motor load, and fit a
   snubber. Do not rely on a cheap SSR rated only for resistive heaters.
 - **Never automate the motor without a hopper-empty check** — running a burr grinder
-  dry is noisy and wears the burrs.
-- **Decide the dose control.** Grind-by-time is trivial (run the motor for *N*
-  seconds) but drifts as the beans age and the burrs wear. Grind-by-weight needs a
-  load cell under the portafilter fork or the dosing cup, and is far more repeatable.
-  Weight is the upgrade that actually improves the coffee.
+  dry is noisy and wears the burrs. `GpioHopperSensor` + `GRINDER_HOPPER_ENABLED=true`
+  implements the interlock in software (refusing empty/faulted readings unless forced).
+- **Decide the dose control.** Timed dosing (`domain/grinder.py`, `services/grinder.py`)
+  is implemented first with single/double/purge presets, custom gram dosing, a calibrated
+  `GRIND_RATE_G_S` rate and a `GRINDER_MAX_S` safety cap. Timed dosing drifts as beans
+  age and burrs wear; grind-by-weight with a load cell under the portafilter fork is
+  the next step once the mechanical mount is built.
 - Keep the manual button working. A grinder you cannot operate when the Pi is down
   is a grinder you will resent.
 
@@ -296,4 +298,4 @@ parts against your model's parts list, not from a generic listing.
 | Health endpoint (`/health`, 200/503) and a systemd unit | `api.py`, `deploy/` |
 | Flow meter / gravimetric dosing | Not implemented — Phase 3 |
 | Hot-water path | Not implemented — Phase 4 |
-| Grinder control | Not implemented — Phase 5 |
+| Grinder control (timed presets, custom grams, safety cap, hopper interlock) | `domain/grinder.py`, `services/grinder.py`, `hal/gpio.py` (weight cutoff deferred) |

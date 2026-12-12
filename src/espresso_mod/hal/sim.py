@@ -6,7 +6,10 @@ import time
 from dataclasses import dataclass
 
 from espresso_mod.hal.base import (
+    GrinderActuator,
     HeaterActuator,
+    HopperReading,
+    HopperSensor,
     PressureReading,
     PressureSensor,
     PumpActuator,
@@ -112,3 +115,25 @@ class SimPlant(TemperatureSensor, HeaterActuator, ValveActuator, PumpActuator, P
         # readers stepping would advance the model twice as fast.
         noise = random.gauss(0.0, self._params.pressure_noise_sigma)
         return PressureReading(bar=max(0.0, self._pressure_bar + noise), ok=True)
+
+
+class SimGrinder(GrinderActuator, HopperSensor):
+    """Simulated built-in grinder and bean hopper.
+
+    Kept separate from :class:`SimPlant` so the grinder motor never collides
+    with the pump's ``set_on``/``get_on`` methods and stays independent of the
+    boiler thermal circuit.
+    """
+
+    def __init__(self, *, has_beans: bool = True) -> None:
+        self._on = False
+        self.has_beans = bool(has_beans)
+
+    def set_on(self, on: bool) -> None:
+        self._on = bool(on)
+
+    def get_on(self) -> bool:
+        return self._on
+
+    def read_hopper(self) -> HopperReading:
+        return HopperReading(has_beans=self.has_beans, ok=True)

@@ -41,13 +41,13 @@ All hardware interactions go through a **Hardware Abstraction Layer (HAL)**, all
 - ✅ **Pump-Pulsed Preinfusion** – wet the puck in bursts, pressure-limited when the sender is healthy
 - ✅ **Shot History** – every shot and pour appended to SQLite, with the last few on the kiosk
 - ✅ **Brew Pressure Monitoring** – 0–16 bar sender through an ADS1115, live on both UIs and logged per shot
+- ✅ **Grinder Control** – timed single/double/purge and custom gram dosing with safety cap and optional hopper-empty interlock
 
 ### Roadmap
 - 🔜 WebSocket push for real-time UI updates (the UI currently polls)
 - 🔜 Volumetric dosing from a real flow meter (today it is time-based)
-- 🔜 Gravimetric dosing (load cell under the drip tray)
+- 🔜 Gravimetric dosing (load cell under the drip tray or portafilter fork)
 - 🔜 Hot-water path, so americanos and tea can be poured in one action
-- 🔜 Grinder control (grind by weight)
 - 🔜 Advanced pressure profiling (flow control valve)
 
 ---
@@ -140,6 +140,26 @@ curl -X POST http://127.0.0.1:8000/drinks/cancel
 curl "http://127.0.0.1:8000/history?limit=5"
 ```
 
+### Controlling the Grinder
+```bash
+# List presets, calibrated grind rate and safety limit
+curl http://127.0.0.1:8000/grinder/presets
+
+# Check grinder state and bean hopper status
+curl http://127.0.0.1:8000/grinder/status
+
+# Grind a preset dose (single, double, purge)
+curl -X POST http://127.0.0.1:8000/grinder/grind/double
+
+# Grind a custom gram weight (pass ?force=true to override an empty hopper)
+curl -X POST http://127.0.0.1:8000/grinder/grind \
+  -H "Content-Type: application/json" \
+  -d '{"grams": 17.5}'
+
+# Stop a running grind
+curl -X POST http://127.0.0.1:8000/grinder/cancel
+```
+
 ### Health
 ```bash
 # 200 when the machine is healthy, 503 when not. `-f` makes curl fail on 503,
@@ -194,16 +214,18 @@ espresso_mod/
 │   ├── pulse.py        # Pump on/off pattern for preinfusion
 │   ├── pressure.py     # Volts-to-bar maths for a ratiometric sender
 │   ├── drinks.py       # Drink catalogue (volumes and temperatures)
+│   ├── grinder.py      # Grind presets and bounded dose arithmetic
 │   └── shot_profiles.py # Shot profile definitions
 ├── hal/                # Hardware Abstraction Layer
 │   ├── base.py         # Abstract interfaces
-│   ├── sim.py          # Thermal and pressure simulator (default)
-│   ├── gpio.py         # SSR heater, solenoid valve and pump over GPIO
+│   ├── sim.py          # Thermal, pressure and grinder simulator (default)
+│   ├── gpio.py         # SSR heater, valve, pump, grinder and hopper sensor over GPIO
 │   ├── pressure_ads1115.py # Brew pressure sender over I2C (ADS1115)
 │   └── rtd_max31865.py # MAX31865 RTD sensor over SPI (PT100/PT1000)
 ├── services/           # Orchestration & business logic
 │   ├── control.py      # PID control loop
 │   ├── doser.py        # Volumetric pour control
+│   ├── grinder.py      # Timed burr grinder dosing with safety cap
 │   ├── history.py      # SQLite shot history
 │   ├── pacing.py       # Cancellable waits and pump pulsing
 │   ├── peak.py         # Peak pressure for the shot in progress
@@ -275,6 +297,14 @@ Then set `HARDWARE_MODE=rtd` in `.env` and map the hardware to your board:
 | `PRESSURE_DIVIDER` | `2.0` | Sender volts ÷ ADC volts (2.0 for a 10k/10k divider) |
 | `PRESSURE_ADS_PGA` | `4.096` | ADS1115 full-scale range in volts |
 | `PRESSURE_ADS_DATA_RATE` | `128` | Conversions per second (8…860) |
+| `GRINDER_ENABLED` | `true` | Set `false` while no grinder relay is wired |
+| `GRINDER_GPIO_PIN` | `23` | Grinder motor relay control pin (BCM) |
+| `GRINDER_ACTIVE_HIGH` | `true` | Set `false` for active-low relay boards |
+| `GRINDER_HOPPER_ENABLED` | `false` | Set `true` once a bean-presence sensor is fitted |
+| `GRINDER_HOPPER_GPIO_PIN` | `24` | Hopper sensor input pin (BCM) |
+| `GRINDER_HOPPER_PULL_UP` | `true` | Internal pull-up bias for the hopper sensor input |
+| `GRIND_RATE_G_S` | `1.5` | Calibrated output rate used to convert grams into motor seconds |
+| `GRINDER_MAX_S` | `30.0` | Hard safety ceiling for a single grind run (seconds) |
 
 To run the controller unattended, `deploy/` has a systemd unit and install notes,
 including how to poll `GET /health`. See `deploy/README.md`.
@@ -391,6 +421,25 @@ observer, and a full disk must not turn a completed shot into an error.
 Each row also keeps the **peak brew pressure** for that shot. The database from
 before pressure logging is migrated in place (one `ALTER TABLE`) the next time it is
 read or written, so existing history is not lost.
+
+### Grinder control
+
+The Brio's built-in grinder is driven through `GRINDER_GPIO_PIN` behind a relay rated
+for an **inductive motor load** with an RC snubber (do not reuse a cheap SSR rated
+only for resistive heaters). Keep the physical grinder button wired in parallel so the
+grinder still works if the Pi is powered off.
+
+Until a load cell is fitted under the portafilter fork, dosing is **time based**: a
+preset (`single` 9 g, `double` 18 g, `purge` 2 g) or custom gram dose runs the motor
+for `grams / GRIND_RATE_G_S` seconds. Calibrate `GRIND_RATE_G_S` once by weighing a
+timed grind onto a 0.1 g scale. Every request is checked against `GRINDER_MAX_S`
+(default 30 s) before the motor is energised, so a mistyped dose or misconfiguration
+cannot run the burrs indefinitely.
+
+When `GRINDER_HOPPER_ENABLED=true` (and always in `HARDWARE_MODE=sim`), the controller
+checks the bean-presence sensor before starting and refuses an empty hopper or sensor
+fault with HTTP 409 unless `force=true` is passed. Set `GRINDER_ENABLED=false` while
+only Phases 2–4 are wired.
 
 ### Control-loop faults
 

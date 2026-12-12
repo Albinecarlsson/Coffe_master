@@ -36,6 +36,19 @@ class PumpActuator(Protocol):
     def set_on(self, on: bool) -> None: ...
     def get_on(self) -> bool: ...
 
+class GrinderActuator(Protocol):
+    def set_on(self, on: bool) -> None: ...
+    def get_on(self) -> bool: ...
+
+@dataclass(frozen=True)
+class HopperReading:
+    has_beans: bool
+    ok: bool = True
+    fault: str | None = None
+
+class HopperSensor(Protocol):
+    def read_hopper(self) -> HopperReading: ...
+
 class Closable(Protocol):
     """A hardware resource holding an OS handle that must be released on shutdown."""
 

@@ -6,10 +6,15 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from espresso_mod.config import settings
 from espresso_mod.domain.drinks import DRINKS
+from espresso_mod.domain.grinder import GRIND_PRESETS
 from espresso_mod.domain.models import (
     ControlEnable,
     DrinkList,
     DrinkOut,
+    GrindCmd,
+    GrindConfigOut,
+    GrindPresetOut,
+    GrindStatus,
     HealthStatus,
     HistoryResponse,
     KioskStatus,
@@ -22,7 +27,7 @@ from espresso_mod.domain.models import (
     ValveCmd,
 )
 from espresso_mod.domain.shot_profiles import SHOT_PROFILES
-from espresso_mod.hal.base import PressureReading
+from espresso_mod.hal.base import HopperReading, PressureReading
 from espresso_mod.services.runtime import Runtime
 
 router = APIRouter()
@@ -199,6 +204,7 @@ def _kiosk_status(rt: Runtime) -> KioskStatus:
         pressure_ok=pressure.ok,
         pressure_fault=pressure.fault,
         pour=_pour_status(rt),
+        grind=_grind_status(rt),
     )
 
 
@@ -241,7 +247,12 @@ def health(response: Response) -> HealthStatus:
     reading = rt.sensor.read()
     pressure = _pressure(rt)
     control_alive = rt.control.is_alive()
-    running = rt.shots.status().state == "running" or rt.doser.status().state == "pouring"
+    grinding = rt.grinder is not None and rt.grinder.status().state == "grinding"
+    running = (
+        rt.shots.status().state == "running"
+        or rt.doser.status().state == "pouring"
+        or grinding
+    )
     ok = control_alive and rt.control.last_error is None and reading.ok
     if not ok:
         response.status_code = 503
@@ -292,6 +303,126 @@ def drink_pour(key: str, force: bool = Query(False)) -> dict[str, Any]:
 @router.post("/drinks/cancel")
 def drink_cancel() -> dict[str, Any]:
     get_runtime().doser.cancel()
+    return {"ok": True}
+
+
+# ---- Grinder ----
+
+
+def _hopper(rt: Runtime) -> HopperReading:
+    """Read the bean hopper sensor, which is optional.
+
+    A machine without one reports ``ok=False`` rather than a fake "has beans".
+    """
+    if rt.hopper is None:
+        return HopperReading(has_beans=False, ok=False, fault="No hopper sensor configured")
+    try:
+        return rt.hopper.read_hopper()
+    except Exception as e:  # noqa: BLE001
+        return HopperReading(has_beans=False, ok=False, fault=f"{type(e).__name__}: {e}")
+
+
+def _grind_status(rt: Runtime) -> GrindStatus:
+    hopper = _hopper(rt)
+    has_beans = hopper.has_beans if hopper.ok else None
+    if rt.grinder is None:
+        return GrindStatus(
+            enabled=False,
+            state="disabled",
+            hopper_has_beans=has_beans,
+            hopper_ok=hopper.ok,
+            hopper_fault=hopper.fault,
+        )
+    st = rt.grinder.status()
+    return GrindStatus(
+        enabled=True,
+        state=st.state,
+        preset=st.preset,
+        target_g=st.target_g,
+        delivered_g=st.delivered_g,
+        target_s=st.target_s,
+        elapsed_s=st.elapsed_s,
+        message=st.message,
+        hopper_has_beans=has_beans,
+        hopper_ok=hopper.ok,
+        hopper_fault=hopper.fault,
+    )
+
+
+def _check_hopper(rt: Runtime, *, force: bool) -> None:
+    if force or rt.hopper is None:
+        return
+    hopper = _hopper(rt)
+    if not hopper.ok:
+        raise HTTPException(
+            409,
+            f"Hopper sensor fault: {hopper.fault}. Pass force=true to grind anyway.",
+        )
+    if not hopper.has_beans:
+        raise HTTPException(
+            409,
+            "Bean hopper is empty. Refill beans or pass force=true to grind anyway.",
+        )
+
+
+def _start_grind(rt: Runtime, *, grams: float, preset: str, force: bool) -> dict[str, Any]:
+    if rt.grinder is None:
+        raise HTTPException(503, "Grinder control is disabled")
+    _check_hopper(rt, force=force)
+    try:
+        duration = rt.grinder.start(grams, preset=preset)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return {"ok": True, "grinding": preset, "target_g": grams, "target_s": duration}
+
+
+@router.get("/grinder/presets", response_model=GrindConfigOut)
+def grinder_presets() -> GrindConfigOut:
+    rt = get_runtime()
+    rate = rt.grinder.grind_rate_g_s if rt.grinder is not None else settings.grind_rate_g_s
+    max_s = rt.grinder.max_grind_s if rt.grinder is not None else settings.grinder_max_s
+    return GrindConfigOut(
+        enabled=rt.grinder is not None,
+        presets=[
+            GrindPresetOut(
+                key=p.key,
+                name=p.name,
+                grams=p.grams,
+                description=p.description,
+            )
+            for p in GRIND_PRESETS.values()
+        ],
+        grind_rate_g_s=rate,
+        max_grind_s=max_s,
+        max_grams=rate * max_s,
+    )
+
+
+@router.get("/grinder/status", response_model=GrindStatus)
+def grinder_status() -> GrindStatus:
+    return _grind_status(get_runtime())
+
+
+@router.post("/grinder/grind/{preset}")
+def grinder_grind_preset(preset: str, force: bool = Query(False)) -> dict[str, Any]:
+    item = GRIND_PRESETS.get(preset)
+    if item is None:
+        raise HTTPException(404, f"Unknown grind preset '{preset}'. Known: {list(GRIND_PRESETS)}")
+    return _start_grind(get_runtime(), grams=item.grams, preset=item.key, force=force)
+
+
+@router.post("/grinder/grind")
+def grinder_grind_custom(body: GrindCmd, force: bool = Query(False)) -> dict[str, Any]:
+    return _start_grind(get_runtime(), grams=body.grams, preset="custom", force=force)
+
+
+@router.post("/grinder/cancel")
+def grinder_cancel() -> dict[str, Any]:
+    rt = get_runtime()
+    if rt.grinder is not None:
+        rt.grinder.cancel()
     return {"ok": True}
 
 

@@ -131,3 +131,18 @@ def test_health_reports_a_running_pour(monkeypatch):
         client.post("/drinks/cancel")
     finally:
         rt.stop()
+
+
+def test_health_reports_a_running_grind(monkeypatch):
+    rt = Runtime()
+    assert rt.grinder is not None
+    rt.grinder.grind_rate_g_s = 0.05
+    rt.grinder.max_grind_s = 600.0
+    monkeypatch.setattr(api_module, "_runtime", rt)
+    try:
+        client = TestClient(app)
+        assert client.post("/grinder/grind/single").status_code == 200
+        assert client.get("/health").json()["running"] is True
+        client.post("/grinder/cancel")
+    finally:
+        rt.stop()

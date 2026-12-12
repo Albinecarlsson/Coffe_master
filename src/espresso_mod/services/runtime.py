@@ -6,18 +6,29 @@ from espresso_mod.config import settings
 from espresso_mod.domain.clock import Clock
 from espresso_mod.hal.base import (
     Closable,
+    GrinderActuator,
     HeaterActuator,
+    HopperSensor,
     PressureSensor,
     PumpActuator,
     TemperatureSensor,
     ValveActuator,
 )
-from espresso_mod.hal.gpio import GpioHeater, GpioPump, GpioValve, open_output_pin
+from espresso_mod.hal.gpio import (
+    GpioGrinder,
+    GpioHeater,
+    GpioHopperSensor,
+    GpioPump,
+    GpioValve,
+    open_input_pin,
+    open_output_pin,
+)
 from espresso_mod.hal.pressure_ads1115 import open_sensor as open_pressure_sensor
 from espresso_mod.hal.rtd_max31865 import open_sensor
-from espresso_mod.hal.sim import SimParams, SimPlant
+from espresso_mod.hal.sim import SimGrinder, SimParams, SimPlant
 from espresso_mod.services.control import ControlLoop
 from espresso_mod.services.doser import Doser
+from espresso_mod.services.grinder import GrinderService
 from espresso_mod.services.history import ShotHistory
 from espresso_mod.services.peak import PeakPressure
 from espresso_mod.services.shot_runner import ShotRunner
@@ -39,6 +50,10 @@ class Runtime:
         # Optional: brew pressure is monitoring plus preinfusion guidance, so a
         # machine without the sender (or with PRESSURE_ENABLED=false) still runs.
         self.pressure: PressureSensor | None = None
+        # Optional: grinder control can be disabled with GRINDER_ENABLED=false
+        # while only Phases 2-4 are wired.
+        self.grinder_actuator: GrinderActuator | None = None
+        self.hopper: HopperSensor | None = None
         # Devices holding an OS handle (SPI, I2C, GPIO) that shutdown must release.
         # Empty in sim mode, where the plant is a plain object.
         self._devices: list[Closable] = []
@@ -53,6 +68,10 @@ class Runtime:
             self.valve = plant
             self.pump = plant
             self.pressure = plant
+            if settings.grinder_enabled:
+                sim_grinder = SimGrinder()
+                self.grinder_actuator = sim_grinder
+                self.hopper = sim_grinder
         elif settings.hardware_mode == "rtd":
             self.sensor = open_sensor(
                 bus=settings.rtd_spi_bus,
@@ -88,6 +107,25 @@ class Runtime:
                 )
                 self.pressure = pressure
                 self._devices.append(pressure)
+
+            if settings.grinder_enabled:
+                grinder_dev = GpioGrinder(
+                    open_output_pin(
+                        settings.grinder_gpio_pin, active_high=settings.grinder_active_high
+                    )
+                )
+                self.grinder_actuator = grinder_dev
+                self._devices.append(grinder_dev)
+
+                if settings.grinder_hopper_enabled:
+                    hopper_dev = GpioHopperSensor(
+                        open_input_pin(
+                            settings.grinder_hopper_gpio_pin,
+                            pull_up=settings.grinder_hopper_pull_up,
+                        )
+                    )
+                    self.hopper = hopper_dev
+                    self._devices.append(hopper_dev)
         else:
             raise ValueError(f"Unknown HARDWARE_MODE={settings.hardware_mode}")
 
@@ -138,6 +176,18 @@ class Runtime:
             on_finish=self._record_pour,
         )
 
+        # Grinder dosing (non-blocking, optional). Shares the injected clock.
+        self.grinder: GrinderService | None = (
+            GrinderService(
+                self.grinder_actuator,
+                grind_rate_g_s=settings.grind_rate_g_s,
+                max_grind_s=settings.grinder_max_s,
+                clock=clock,
+            )
+            if self.grinder_actuator is not None
+            else None
+        )
+
     # ---- history ----
 
     def uptime_s(self) -> float:
@@ -184,6 +234,8 @@ class Runtime:
         """
         self.shots.cancel()
         self.doser.stop()
+        if self.grinder is not None:
+            self.grinder.stop()
         self.control.stop()
         self.telemetry_sampler.stop()
         self.heater.set_power(0.0)
