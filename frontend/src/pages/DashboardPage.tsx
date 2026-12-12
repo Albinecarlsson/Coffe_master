@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiGet, apiPost } from "../api/client";
 import type {
+  DashboardSnapshot,
   GrindConfigOut,
-  GrindStatus,
   ShotProfilesResponse,
-  ShotStatus,
-  State,
-  TelemetryPoint,
-  TelemetryResponse,
 } from "../api/types";
 import { PressureBar } from "../components/PressureBar";
 import { TelemetryChart } from "../components/TelemetryChart";
+import { useMachineStream } from "../hooks/useMachineStream";
 
 function fmt(x: number | null | undefined, digits = 2): string {
   return typeof x === "number" && Number.isFinite(x) ? x.toFixed(digits) : "--";
@@ -21,28 +18,49 @@ interface DashboardPageProps {
 }
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const [state, setState] = useState<State | null>(null);
-  const [shot, setShot] = useState<ShotStatus | null>(null);
   const [shotNotice, setShotNotice] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<string[]>([]);
   const [selectedProfile, setSelectedProfile] = useState("classic_espresso");
   const [setpointInput, setSetpointInput] = useState("93.0");
 
   const [grindConfig, setGrindConfig] = useState<GrindConfigOut | null>(null);
-  const [grindStatus, setGrindStatus] = useState<GrindStatus | null>(null);
   const [grindGramsInput, setGrindGramsInput] = useState("18.0");
   const [grindNotice, setGrindNotice] = useState<string | null>(null);
 
   const [windowInput, setWindowInput] = useState("60");
   const [windowSeconds, setWindowSeconds] = useState(60);
-  const [points, setPoints] = useState<TelemetryPoint[]>([]);
 
-  const windowRef = useRef(windowSeconds);
-  windowRef.current = windowSeconds;
+  const handleSnapshot = useCallback((next: DashboardSnapshot) => {
+    if (next.shot.message) setShotNotice(null);
+    if (next.grind.message) setGrindNotice(null);
+  }, []);
+
+  const {
+    data: snapshot,
+    status: streamStatus,
+    offline,
+    send,
+    refresh,
+  } = useMachineStream<DashboardSnapshot>({
+    path: "/ws/dashboard?seconds=60",
+    onMessage: handleSnapshot,
+  });
+
+  const state = snapshot?.state ?? null;
+  const shot = snapshot?.shot ?? null;
+  const grindStatus = snapshot?.grind ?? null;
+  const points = snapshot?.telemetry.points ?? [];
 
   useEffect(() => {
     document.title = "Espresso Mod · Engineer";
   }, []);
+
+  // Sync the telemetry window whenever the stream opens or the window changes.
+  useEffect(() => {
+    if (streamStatus === "open") {
+      send({ type: "window", seconds: windowSeconds });
+    }
+  }, [streamStatus, windowSeconds, send]);
 
   // Load shot profiles & grinder presets
   useEffect(() => {
@@ -66,7 +84,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         const cfg = await apiGet<GrindConfigOut>("/grinder/presets");
         if (active) setGrindConfig(cfg);
       } catch {
-        // Ignore; grinder status poll will still surface state.
+        // Ignore; grinder status stream will still surface state.
       }
     })();
     return () => {
@@ -74,41 +92,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     };
   }, []);
 
-  const refreshAll = useCallback(async () => {
-    const [st, sh, gr, tel] = await Promise.all([
-      apiGet<State>("/state"),
-      apiGet<ShotStatus>("/shot/status"),
-      apiGet<GrindStatus>("/grinder/status"),
-      apiGet<TelemetryResponse>(`/telemetry?seconds=${encodeURIComponent(windowRef.current)}`),
-    ]);
-    setState(st);
-    setShot(sh);
-    if (sh.message) setShotNotice(null);
-    setGrindStatus(gr);
-    if (gr.message) setGrindNotice(null);
-    setPoints(tel.points ?? []);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timerId: number | null = null;
-    const tick = async () => {
-      try {
-        await refreshAll();
-      } catch {
-        // Transient network error; retry on next tick.
-      } finally {
-        if (!cancelled) {
-          timerId = window.setTimeout(tick, 500);
-        }
-      }
-    };
-    void tick();
-    return () => {
-      cancelled = true;
-      if (timerId !== null) window.clearTimeout(timerId);
-    };
-  }, [refreshAll]);
+  const postAndRefresh = async (path: string, body?: unknown) => {
+    try {
+      await apiPost(path, body);
+    } catch {
+      // Ignore transient command errors here; stream keeps showing actual state.
+    }
+    refresh();
+  };
 
   const runGrind = async (path: string, body?: unknown) => {
     try {
@@ -117,11 +108,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     } catch (e) {
       setGrindNotice(e instanceof Error ? e.message : String(e));
     }
-    try {
-      setGrindStatus(await apiGet<GrindStatus>("/grinder/status"));
-    } catch {
-      // Next poll will update.
-    }
+    refresh();
   };
 
   const startShot = async () => {
@@ -131,11 +118,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     } catch (e) {
       setShotNotice(e instanceof Error ? e.message : String(e));
     }
-    try {
-      setShot(await apiGet<ShotStatus>("/shot/status"));
-    } catch {
-      // Next poll will update.
-    }
+    refresh();
   };
 
   // Sensor, tank & control pills
@@ -241,6 +224,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <h1>Espresso Mod</h1>
           <div className="sub">
             Local UI • <span className="mono">{window.location.origin}</span>
+            {offline ? " • Offline (reconnecting…)" : ""}
           </div>
         </div>
         <a
@@ -340,7 +324,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       type="button"
                       className="primary"
                       onClick={() =>
-                        void apiPost("/control/setpoint", { setpoint_c: Number(setpointInput) })
+                        void postAndRefresh("/control/setpoint", {
+                          setpoint_c: Number(setpointInput),
+                        })
                       }
                     >
                       Apply
@@ -354,13 +340,13 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                     <button
                       type="button"
                       className="primary"
-                      onClick={() => void apiPost("/control/enable", { enabled: true })}
+                      onClick={() => void postAndRefresh("/control/enable", { enabled: true })}
                     >
                       Enable
                     </button>
                     <button
                       type="button"
-                      onClick={() => void apiPost("/control/enable", { enabled: false })}
+                      onClick={() => void postAndRefresh("/control/enable", { enabled: false })}
                     >
                       Disable
                     </button>
@@ -372,20 +358,20 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                   <div className="control-grid three">
                     <button
                       type="button"
-                      onClick={() => void apiPost("/valve", { open_0_to_1: 0.0 })}
+                      onClick={() => void postAndRefresh("/valve", { open_0_to_1: 0.0 })}
                     >
                       0%
                     </button>
                     <button
                       type="button"
-                      onClick={() => void apiPost("/valve", { open_0_to_1: 0.5 })}
+                      onClick={() => void postAndRefresh("/valve", { open_0_to_1: 0.5 })}
                     >
                       50%
                     </button>
                     <button
                       type="button"
                       className="primary"
-                      onClick={() => void apiPost("/valve", { open_0_to_1: 1.0 })}
+                      onClick={() => void postAndRefresh("/valve", { open_0_to_1: 1.0 })}
                     >
                       100%
                     </button>
@@ -429,7 +415,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 <button
                   type="button"
                   className="danger"
-                  onClick={() => void apiPost("/shot/cancel")}
+                  onClick={() => void postAndRefresh("/shot/cancel")}
                 >
                   Cancel shot
                 </button>
@@ -582,8 +568,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 onClick={() => {
                   const parsed = Math.max(5, Math.min(600, Number(windowInput) || 60));
                   setWindowSeconds(parsed);
-                  windowRef.current = parsed;
-                  void refreshAll();
+                  send({ type: "window", seconds: parsed });
                 }}
               >
                 Apply

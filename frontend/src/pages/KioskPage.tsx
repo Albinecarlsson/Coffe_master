@@ -17,6 +17,7 @@ import { PourOverlay } from "../components/PourOverlay";
 import { RecentHistory } from "../components/RecentHistory";
 import { type RingTone, TempRing } from "../components/TempRing";
 import { Toast, type ToastData } from "../components/Toast";
+import { useMachineStream } from "../hooks/useMachineStream";
 
 const ATTRACT_AFTER_MS = 60_000;
 
@@ -45,8 +46,6 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
   const [customGrams, setCustomGrams] = useState(18.0);
   const [maxGrindGrams, setMaxGrindGrams] = useState(45.0);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [status, setStatus] = useState<KioskStatus | null>(null);
-  const [offline, setOffline] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const [toast, setToast] = useState<ToastData | null>(null);
   const [attractShown, setAttractShown] = useState(false);
@@ -69,7 +68,6 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
   const grindHideAtRef = useRef(0);
   const lastInteractionRef = useRef(Date.now());
   const toastTimerRef = useRef<number | null>(null);
-  const pollTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     document.title = "Brio · Coffee";
@@ -109,12 +107,8 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
     }
   }, []);
 
-  const refresh = useCallback(async (): Promise<boolean> => {
-    try {
-      const next = await apiGet<KioskStatus>("/kiosk/status");
-      setStatus(next);
-      setOffline(false);
-
+  const handleStatus = useCallback(
+    (next: KioskStatus) => {
       // Pour overlay state machine
       const pState = next.pour.state;
       const prevPour = prevPourStateRef.current;
@@ -183,14 +177,24 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
       } else {
         setAttractShown(false);
       }
+    },
+    [loadHistory],
+  );
 
-      return pState === "pouring" || gState === "grinding";
-    } catch {
-      setOffline(true);
+  const {
+    data: status,
+    offline,
+    refresh,
+  } = useMachineStream<KioskStatus>({
+    path: "/ws/kiosk",
+    onMessage: handleStatus,
+  });
+
+  useEffect(() => {
+    if (offline) {
       setAttractShown(false);
-      return false;
     }
-  }, [loadHistory]);
+  }, [offline]);
 
   // Initial loads
   useEffect(() => {
@@ -227,23 +231,6 @@ export function KioskPage({ onNavigate }: KioskPageProps) {
       active = false;
     };
   }, [loadHistory, showToast]);
-
-  // Adaptive status polling loop
-  useEffect(() => {
-    let cancelled = false;
-    const tick = async () => {
-      const fast = await refresh();
-      if (cancelled) return;
-      pollTimerRef.current = window.setTimeout(tick, fast ? 200 : 1000);
-    };
-    void tick();
-    return () => {
-      cancelled = true;
-      if (pollTimerRef.current !== null) {
-        window.clearTimeout(pollTimerRef.current);
-      }
-    };
-  }, [refresh]);
 
   // Clock, relative timestamps & periodic history refresh
   useEffect(() => {

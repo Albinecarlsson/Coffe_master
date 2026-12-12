@@ -43,9 +43,9 @@ All hardware interactions go through a **Hardware Abstraction Layer (HAL)**, all
 - ✅ **Brew Pressure Monitoring** – 0–16 bar sender through an ADS1115, live on both UIs and logged per shot
 - ✅ **Grinder Control** – timed single/double/purge and custom gram dosing with safety cap and optional hopper-empty interlock
 - ✅ **Low-Water Tank Interlock** – float/capacitive/optical level switch over GPIO (and simulated in `sim` mode) that cuts heater power and refuses new pours/shots on low water or sensor fault
+- ✅ **Live WebSocket Streaming** – `/ws/kiosk` and `/ws/dashboard` push updates at ~6.7 Hz while active and 1 Hz while idle, with automatic exponential-backoff reconnect
 
 ### Roadmap
-- 🔜 WebSocket push for real-time UI updates (the UI currently polls)
 - 🔜 Volumetric dosing from a real flow meter (today it is time-based)
 - 🔜 Gravimetric dosing (load cell under the drip tray or portafilter fork)
 - 🔜 Hot-water path, so americanos and tea can be poured in one action
@@ -202,8 +202,10 @@ shows live temperature, heater power, valve state and pressure (number plus a 0�
 bar meter), lets you set the setpoint and toggle the PID loop, runs any shot
 profile, and plots recent telemetry with pressure on its own axis.
 
-Both poll the REST API; moving to WebSocket push is on the roadmap. For a panel on
-the machine, run Chromium fullscreen pointed at `/kiosk`.
+Both consume live pushes over WebSockets (`/ws/kiosk` and `/ws/dashboard`) with
+automatic reconnect; the REST endpoints remain available for `curl`, `/health`
+monitors, and scripts. For a panel on the machine, run Chromium fullscreen pointed
+at `/kiosk`.
 
 ---
 

@@ -137,6 +137,15 @@ class KioskStatus(BaseModel):
     grind: GrindStatus = Field(default_factory=GrindStatus)
 
 
+class DashboardSnapshot(BaseModel):
+    """Everything the engineer dashboard needs, pushed over /ws/dashboard."""
+
+    state: State
+    shot: ShotStatus
+    grind: GrindStatus
+    telemetry: TelemetryResponse
+
+
 # ---- History ----
 
 class HistoryEntry(BaseModel):

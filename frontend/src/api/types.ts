@@ -133,3 +133,10 @@ export interface HistoryEntry {
 export interface HistoryResponse {
   entries: HistoryEntry[];
 }
+
+export interface DashboardSnapshot {
+  state: State;
+  shot: ShotStatus;
+  grind: GrindStatus;
+  telemetry: TelemetryResponse;
+}
