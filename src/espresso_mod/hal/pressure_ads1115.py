@@ -18,6 +18,7 @@ lazily inside :func:`open_i2c`, never at module import time.
 from __future__ import annotations
 
 import contextlib
+import threading
 from typing import Protocol, cast
 
 from espresso_mod.domain.clock import Clock, SystemClock
@@ -101,6 +102,7 @@ class Ads1115Pressure(PressureSensor):
         self._bus = bus
         self._address = address
         self._transducer = transducer or PressureTransducer()
+        self._lock = threading.Lock()
         self._pga_volts = float(pga_volts)
         self._data_rate = data_rate
         self._clock: Clock = clock or SystemClock()
@@ -136,7 +138,9 @@ class Ads1115Pressure(PressureSensor):
 
         value = int.from_bytes(bytes(raw[:2]), "big", signed=True)
         adc_volts = value * self._pga_volts / _ADC_FULL_SCALE
-        sensor_volts = self._transducer.sensor_volts(adc_volts)
+        with self._lock:
+            transducer = self._transducer
+        sensor_volts = transducer.sensor_volts(adc_volts)
 
         if sensor_volts < _MIN_SENSOR_VOLTS:
             return PressureReading(
@@ -146,6 +150,8 @@ class Ads1115Pressure(PressureSensor):
                     f"pressure signal {sensor_volts:.2f} V is below "
                     f"{_MIN_SENSOR_VOLTS:.1f} V (sender unplugged?)"
                 ),
+                volts=sensor_volts,
+                adc_volts=adc_volts,
             )
         if sensor_volts > _MAX_SENSOR_VOLTS:
             return PressureReading(
@@ -155,9 +161,27 @@ class Ads1115Pressure(PressureSensor):
                     f"pressure signal {sensor_volts:.2f} V is above "
                     f"{_MAX_SENSOR_VOLTS:.1f} V (wiring or divider fault)"
                 ),
+                volts=sensor_volts,
+                adc_volts=adc_volts,
             )
 
-        return PressureReading(bar=self._transducer.bar(adc_volts), ok=True)
+        return PressureReading(
+            bar=transducer.bar(adc_volts),
+            ok=True,
+            volts=sensor_volts,
+            adc_volts=adc_volts,
+        )
+
+    def set_voltage_span(self, volts_min: float, volts_max: float) -> None:
+        """Update the transducer zero/span voltages live without reopening I2C."""
+        with self._lock:
+            cur = self._transducer
+            self._transducer = PressureTransducer(
+                bar_max=cur.bar_max,
+                volts_min=volts_min,
+                volts_max=volts_max,
+                divider=cur.divider,
+            )
 
     def close(self) -> None:
         """Release the I2C handle, if the bus owns one."""

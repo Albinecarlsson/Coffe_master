@@ -88,16 +88,38 @@ class GrinderService:
         """Largest dose accepted under ``max_grind_s`` at the current rate."""
         return self.grind_rate_g_s * self.max_grind_s
 
+    def set_grind_rate_g_s(self, grind_rate_g_s: float) -> None:
+        """Update the calibrated grind rate live."""
+        if grind_rate_g_s <= 0.0:
+            raise ValueError(f"grind_rate_g_s must be positive, got {grind_rate_g_s}")
+        with self._lock:
+            self.grind_rate_g_s = float(grind_rate_g_s)
+
     def start(self, grams: float, *, preset: str = "custom") -> float:
         """Start grinding ``grams`` in the background, returning planned seconds."""
         duration = self.duration_s(grams)
+        return self._start_run(grams=float(grams), duration=duration, preset=preset)
+
+    def start_timed(self, duration_s: float, *, preset: str = "calibration") -> float:
+        """Start a timed calibration grind bounded by ``max_grind_s``."""
+        duration = float(duration_s)
+        if duration <= 0.0:
+            raise ValueError(f"duration_s must be positive, got {duration_s}")
+        if duration > self.max_grind_s:
+            raise ValueError(
+                f"Calibration grind {duration:.2f} s exceeds max_grind_s ({self.max_grind_s:.1f} s)"
+            )
+        grams = duration * self.grind_rate_g_s
+        return self._start_run(grams=grams, duration=duration, preset=preset)
+
+    def _start_run(self, *, grams: float, duration: float, preset: str) -> float:
         with self._lock:
             if self._state.state == "grinding":
                 raise RuntimeError("Grinder is already running")
             self._state = GrindState(
                 state="grinding",
                 preset=preset,
-                target_g=float(grams),
+                target_g=grams,
                 target_s=duration,
                 rate_g_s=self.grind_rate_g_s,
                 started_ts=self._clock.now(),

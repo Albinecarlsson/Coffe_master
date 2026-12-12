@@ -50,6 +50,7 @@ class ShotRunner:
         self.valve = valve
         # None means valve-only: the plant or test double models the flow itself.
         self.pump = pump
+        self._pressure = pressure
         # None when there is no sender or guidance is disabled: a pulsed step then
         # keeps the fixed on/off timings from the profile.
         self._cut_when = pressure_cutoff(pressure, preinfusion_target_bar)
@@ -97,6 +98,12 @@ class ShotRunner:
             if self._state.state != "running":
                 return
             self._cancel = True
+
+    def set_preinfusion_target_bar(self, target_bar: float) -> None:
+        """Update the pressure cutoff used during pulsed preinfusion steps."""
+        cut = pressure_cutoff(self._pressure, target_bar)
+        with self._lock:
+            self._cut_when = cut
 
     def _run_profile(self, name: str, profile: list[ShotStep]) -> None:
         start_ts = self._clock.now()

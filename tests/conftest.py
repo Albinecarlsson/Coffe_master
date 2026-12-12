@@ -31,5 +31,6 @@ def fake_clock() -> FakeClock:
 
 @pytest.fixture(autouse=True)
 def _isolated_history_db(tmp_path, monkeypatch):
-    """Keep each test's shot history out of the repo and out of every other test."""
+    """Keep each test's shot history and calibration out of the repo and other tests."""
     monkeypatch.setattr(settings, "history_db_path", str(tmp_path / "history.db"))
+    monkeypatch.setattr(settings, "calibration_path", str(tmp_path / "calibration.json"))

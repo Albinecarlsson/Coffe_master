@@ -296,3 +296,73 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- calibration & tuning ---- */
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .cal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.cal-box {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+.cal-box h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cal-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+}
+.cal-metrics > div {
+  display: grid;
+  gap: 2px;
+}
+.cal-metrics .k {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cal-metrics .v {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cal-notice {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+.cal-notice.ok {
+  color: var(--ok);
+  border-color: rgba(124, 196, 140, 0.35);
+  background: rgba(124, 196, 140, 0.08);
+}
+.cal-notice.bad {
+  color: var(--danger);
+  border-color: rgba(232, 105, 92, 0.45);
+  background: rgba(232, 105, 92, 0.1);
+}

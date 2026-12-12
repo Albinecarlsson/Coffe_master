@@ -62,6 +62,7 @@ class Doser:
 
         self.valve = valve
         self.pump = pump
+        self._pressure = pressure
         self.brew_flow_ml_s = float(brew_flow_ml_s)
         # None when there is no sender or guidance is disabled; a machine without
         # the optional sender keeps its timed preinfusion.
@@ -92,6 +93,19 @@ class Doser:
         """How long the pump has to run to deliver the drink's water."""
         return drink.water_ml / self.brew_flow_ml_s
 
+    def set_brew_flow_ml_s(self, brew_flow_ml_s: float) -> None:
+        """Update the calibrated brew flow rate live."""
+        if brew_flow_ml_s <= 0.0:
+            raise ValueError(f"brew_flow_ml_s must be positive, got {brew_flow_ml_s}")
+        with self._lock:
+            self.brew_flow_ml_s = float(brew_flow_ml_s)
+
+    def set_preinfusion_target_bar(self, target_bar: float) -> None:
+        """Update the pressure cutoff used during preinfusion bursts."""
+        cut = pressure_cutoff(self._pressure, target_bar)
+        with self._lock:
+            self._cut_when = cut
+
     def start(self, drink: Drink) -> None:
         with self._lock:
             if self._state.state == "pouring":
@@ -112,6 +126,23 @@ class Doser:
 
         self._thread = threading.Thread(target=self._run, args=(drink,), daemon=True)
         self._thread.start()
+
+    def start_timed(self, duration_s: float) -> float:
+        """Run a continuous timed pour (no preinfusion) for brew-flow calibration."""
+        if duration_s <= 0.0:
+            raise ValueError(f"duration_s must be positive, got {duration_s}")
+        duration = float(duration_s)
+        drink = Drink(
+            key="calibration",
+            name="Flow calibration",
+            description="Timed calibration pour",
+            water_ml=duration * self.brew_flow_ml_s,
+            setpoint_c=93.0,
+            preinfusion=None,
+            preinfusion_s=0.0,
+        )
+        self.start(drink)
+        return duration
 
     def cancel(self) -> None:
         with self._lock:

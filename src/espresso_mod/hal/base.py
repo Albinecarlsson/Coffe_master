@@ -18,6 +18,10 @@ class PressureReading:
     bar: float
     ok: bool = True
     fault: str | None = None
+    # Sender voltage (after undoing any divider, matching volts_min/volts_max)
+    # and raw ADC pin voltage, when available for zero/span calibration.
+    volts: float | None = None
+    adc_volts: float | None = None
 
 class PressureSensor(Protocol):
     # Named rather than `read` because the simulated plant implements both this
