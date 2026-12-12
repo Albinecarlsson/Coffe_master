@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import asyncio
+import json
+from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Response, WebSocket, WebSocketDisconnect
 
 from espresso_mod.config import settings
 from espresso_mod.domain.drinks import DRINKS
 from espresso_mod.domain.grinder import GRIND_PRESETS
 from espresso_mod.domain.models import (
     ControlEnable,
+    DashboardSnapshot,
     DrinkList,
     DrinkOut,
     GrindCmd,
@@ -31,6 +35,11 @@ from espresso_mod.hal.base import HopperReading, PressureReading, TankReading
 from espresso_mod.services.runtime import Runtime
 
 router = APIRouter()
+
+# WebSocket push cadence: ~6.7 Hz (within 5-10 Hz) while pouring, shooting or
+# grinding; 1 Hz while idle to keep Raspberry Pi CPU load low.
+_WS_ACTIVE_INTERVAL_S = 0.15
+_WS_IDLE_INTERVAL_S = 1.0
 
 _runtime: Runtime | None = None
 
@@ -94,9 +103,7 @@ def _check_tank(rt: Runtime) -> None:
         )
 
 
-@router.get("/state", response_model=State)
-def state() -> State:
-    rt = get_runtime()
+def _state(rt: Runtime) -> State:
     reading = rt.sensor.read()
     pressure = _pressure(rt)
     tank = _tank(rt)
@@ -118,9 +125,7 @@ def state() -> State:
     )
 
 
-@router.get("/telemetry", response_model=TelemetryResponse)
-def telemetry(seconds: float = Query(30.0, ge=0.1, le=3600.0)) -> TelemetryResponse:
-    rt = get_runtime()
+def _telemetry(rt: Runtime, seconds: float) -> TelemetryResponse:
     samples = rt.telemetry.snapshot_last_seconds(seconds)
     points = [
         TelemetryPoint(
@@ -137,6 +142,28 @@ def telemetry(seconds: float = Query(30.0, ge=0.1, le=3600.0)) -> TelemetryRespo
         for s in samples
     ]
     return TelemetryResponse(points=points)
+
+
+def _shot_status(rt: Runtime) -> ShotStatus:
+    st = rt.shots.status()
+    return ShotStatus(
+        state=st.state,
+        profile=st.profile,
+        step_index=st.step_index,
+        step_elapsed_s=st.step_elapsed_s,
+        total_elapsed_s=st.total_elapsed_s,
+        message=st.message,
+    )
+
+
+@router.get("/state", response_model=State)
+def state() -> State:
+    return _state(get_runtime())
+
+
+@router.get("/telemetry", response_model=TelemetryResponse)
+def telemetry(seconds: float = Query(30.0, ge=0.1, le=3600.0)) -> TelemetryResponse:
+    return _telemetry(get_runtime(), seconds)
 
 
 @router.post("/control/enable")
@@ -164,15 +191,7 @@ def valve(body: ValveCmd) -> dict[str, Any]:
 
 @router.get("/shot/status", response_model=ShotStatus)
 def shot_status() -> ShotStatus:
-    st = get_runtime().shots.status()
-    return ShotStatus(
-        state=st.state,
-        profile=st.profile,
-        step_index=st.step_index,
-        step_elapsed_s=st.step_elapsed_s,
-        total_elapsed_s=st.total_elapsed_s,
-        message=st.message,
-    )
+    return _shot_status(get_runtime())
 
 
 @router.post("/shot/start/{name}")
@@ -486,3 +505,87 @@ def grinder_cancel() -> dict[str, Any]:
 def history(limit: int = Query(20, ge=1, le=200)) -> HistoryResponse:
     """Newest first. Empty until something has been poured."""
     return HistoryResponse(entries=get_runtime().history.recent(limit))
+
+
+# ---- WebSocket live streams ----
+
+
+def _dashboard_snapshot(rt: Runtime, seconds: float) -> tuple[DashboardSnapshot, bool]:
+    st = _state(rt)
+    shot = _shot_status(rt)
+    grind = _grind_status(rt)
+    tel = _telemetry(rt, seconds)
+    active = (
+        shot.state == "running"
+        or rt.doser.status().state == "pouring"
+        or grind.state == "grinding"
+        or st.valve_open > 0.0
+    )
+    return DashboardSnapshot(state=st, shot=shot, grind=grind, telemetry=tel), active
+
+
+def _parse_window_update(raw: str, current_seconds: float) -> float:
+    """Accept ``{"type": "window", "seconds": N}`` over /ws/dashboard; ignore anything else."""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return current_seconds
+    if isinstance(data, dict) and data.get("type") == "window":
+        val = data.get("seconds")
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return max(0.1, min(3600.0, float(val)))
+    return current_seconds
+
+
+async def _stream_loop(
+    websocket: WebSocket,
+    build_payload: Callable[[], tuple[dict[str, Any], bool]],
+    *,
+    on_message: Callable[[str], None] | None = None,
+) -> None:
+    """Push snapshots over an accepted WebSocket, waking early on client frames or disconnect."""
+    await websocket.accept()
+    try:
+        while True:
+            payload, active = build_payload()
+            await websocket.send_json(payload)
+            interval = _WS_ACTIVE_INTERVAL_S if active else _WS_IDLE_INTERVAL_S
+            try:
+                msg = await asyncio.wait_for(websocket.receive_text(), timeout=interval)
+            except TimeoutError:
+                continue
+            if on_message is not None:
+                on_message(msg)
+    except WebSocketDisconnect:
+        return
+
+
+@router.websocket("/ws/kiosk")
+async def ws_kiosk(websocket: WebSocket) -> None:
+    """Live KioskStatus stream: ~6.7 Hz while pouring or grinding, 1 Hz while idle."""
+
+    def build() -> tuple[dict[str, Any], bool]:
+        status = _kiosk_status(get_runtime())
+        active = status.pour.state == "pouring" or status.grind.state == "grinding"
+        return status.model_dump(), active
+
+    await _stream_loop(websocket, build)
+
+
+@router.websocket("/ws/dashboard")
+async def ws_dashboard(
+    websocket: WebSocket,
+    seconds: float = Query(60.0, ge=0.1, le=3600.0),
+) -> None:
+    """Live DashboardSnapshot stream: ~6.7 Hz while active, 1 Hz while idle."""
+    window_s = float(seconds)
+
+    def build() -> tuple[dict[str, Any], bool]:
+        snap, active = _dashboard_snapshot(get_runtime(), window_s)
+        return snap.model_dump(), active
+
+    def handle_message(raw: str) -> None:
+        nonlocal window_s
+        window_s = _parse_window_update(raw, window_s)
+
+    await _stream_loop(websocket, build, on_message=handle_message)

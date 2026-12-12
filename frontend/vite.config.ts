@@ -15,9 +15,10 @@ const API_ROUTES = [
   "/health",
 ];
 
-const proxy = Object.fromEntries(
-  API_ROUTES.map((route) => [route, "http://127.0.0.1:8000"]),
-);
+const proxy: Record<string, string | { target: string; ws?: boolean }> = {
+  ...Object.fromEntries(API_ROUTES.map((route) => [route, "http://127.0.0.1:8000"])),
+  "/ws": { target: "http://127.0.0.1:8000", ws: true },
+};
 
 export default defineConfig({
   plugins: [react()],
