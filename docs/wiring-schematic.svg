@@ -1,0 +1,327 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1210" viewBox="0 0 1680 1210">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="32" font-family="Segoe UI, Arial, sans-serif" font-size="22" text-anchor="start" fill="#1b2631" font-weight="bold">Isomac Brio  ·  Raspberry Pi retrofit wiring schematic</text>
+<text x="24" y="52" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">Planning drawing, rev 2 — 2026-12-12.  Not a certified electrical diagram.  Verify every terminal on your machine.</text>
+<rect x="24" y="64" width="800" height="520" rx="10" fill="#fbfcfc" stroke="#c8d0d4" stroke-width="1.6"/>
+<text x="40" y="90" font-family="Segoe UI, Arial, sans-serif" font-size="16" text-anchor="start" fill="#2c3e50" font-weight="bold">A.  230 V mains &amp; switching</text>
+<rect x="40" y="112" width="120" height="80" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="100.0" y="141.20000000000002" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="bold">230 V AC</text>
+<text x="100.0" y="156.08" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="bold">50 Hz</text>
+<text x="100.0" y="170.96" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="bold">L  N  PE</text>
+<text x="180" y="102" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#c0392b" font-weight="bold">L (brown) →</text>
+<line x1="160" y1="152" x2="640" y2="152" stroke="#c0392b" stroke-width="3"/>
+<rect x="180" y="114" width="80" height="76" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="220.0" y="148.64000000000001" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">F1</text>
+<text x="220.0" y="163.52" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">10 A</text>
+<rect x="280" y="114" width="90" height="76" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="325.0" y="148.64000000000001" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">TF</text>
+<text x="325.0" y="163.52" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">144 °C</text>
+<rect x="390" y="114" width="90" height="76" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="435.0" y="148.64000000000001" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">Safety</text>
+<text x="435.0" y="163.52" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">stat</text>
+<rect x="500" y="114" width="110" height="76" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="555.0" y="148.64000000000001" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">SSR</text>
+<text x="555.0" y="163.52" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">25 A</text>
+<rect x="640" y="114" width="100" height="76" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="690.0" y="148.64000000000001" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">Heater</text>
+<text x="690.0" y="163.52" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#212121" font-weight="normal">1000 W</text>
+<line x1="100" y1="200" x2="100" y2="206" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="100" y1="206" x2="795" y2="206" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="720" y1="190" x2="720" y2="206" stroke="#2c3e50" stroke-width="2.6"/>
+<text x="770" y="200" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="start" fill="#2c3e50" font-weight="bold">N</text>
+<line x1="70" y1="200" x2="70" y2="214" stroke="#1e8449" stroke-width="2.5"/>
+<line x1="70" y1="214" x2="70" y2="222" stroke="#1e8449" stroke-width="2"/>
+<line x1="61" y1="222" x2="79" y2="222" stroke="#1e8449" stroke-width="2"/>
+<line x1="64" y1="226" x2="76" y2="226" stroke="#1e8449" stroke-width="2"/>
+<line x1="67" y1="230" x2="73" y2="230" stroke="#1e8449" stroke-width="2"/>
+<text x="190" y="240" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="normal">PE: chassis, boiler, element flange, SSR heatsink, enclosure (&lt; 0.1 Ω)</text>
+<line x1="632" y1="152" x2="632" y2="272" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="245" y1="272" x2="760" y2="272" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="245" y1="272" x2="245" y2="292" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="405" y1="272" x2="405" y2="292" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="565" y1="272" x2="565" y2="292" stroke="#c0392b" stroke-width="2.6"/>
+<rect x="180" y="292" width="130" height="64" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="245.0" y="320.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">Relay 1</text>
+<text x="245.0" y="334.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">IN1 = PUMP_IN</text>
+<rect x="340" y="292" width="130" height="64" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="405.0" y="320.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">Relay 2</text>
+<text x="405.0" y="334.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">IN2 = VALVE_IN</text>
+<rect x="500" y="292" width="130" height="64" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="565.0" y="320.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">Relay 3</text>
+<text x="565.0" y="334.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">IN3 = GRIND_IN</text>
+<rect x="180" y="398" width="130" height="58" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="245.0" y="423.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">Pump</text>
+<text x="245.0" y="437.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">230 V</text>
+<rect x="340" y="398" width="130" height="58" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="405.0" y="423.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">3-way valve</text>
+<text x="405.0" y="437.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">230 V</text>
+<rect x="500" y="398" width="130" height="58" rx="6" fill="#ffffff" stroke="#c0392b" stroke-width="1.4"/>
+<text x="565.0" y="423.92" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">Grinder</text>
+<text x="565.0" y="437.56" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">230 V</text>
+<line x1="245" y1="356" x2="245" y2="398" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="245" y1="456" x2="245" y2="500" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="405" y1="356" x2="405" y2="398" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="405" y1="456" x2="405" y2="500" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="565" y1="356" x2="565" y2="398" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="565" y1="456" x2="565" y2="500" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="100" y1="206" x2="100" y2="500" stroke="#2c3e50" stroke-width="2.6"/>
+<line x1="100" y1="500" x2="700" y2="500" stroke="#2c3e50" stroke-width="2.6"/>
+<text x="116" y="492" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#2c3e50" font-weight="normal">N return bus</text>
+<rect x="650" y="318" width="150" height="104" rx="6" fill="#ffffff" stroke="#d35400" stroke-width="1.4"/>
+<text x="725.0" y="360.1" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">HDR-15-5</text>
+<text x="725.0" y="373.74" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">5 V / 2.4 A</text>
+<text x="725.0" y="387.38" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">out: +5 V / 0 V</text>
+<line x1="760" y1="272" x2="760" y2="318" stroke="#c0392b" stroke-width="2.6"/>
+<line x1="795" y1="206" x2="795" y2="318" stroke="#2c3e50" stroke-width="2.6"/>
+<text x="116" y="516" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#5d6d7e" font-weight="normal">5 V rail (HDR-15-5) feeds relay coils + pressure sender. Fuse this branch 1 A; the Pi keeps its own USB-C PSU.</text>
+<text x="116" y="534" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#5d6d7e" font-weight="normal">Relay modules: VCC = 5 V, GND = 0 V, active-high IN.  Snubber 100 nF X2 + 100 Ω across pump, valve, grinder.</text>
+<text x="40" y="556" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#922b21" font-weight="normal">Keep the existing safety thermostat.  Add the 144 °C thermal fuse in series, bonded to the boiler shell.</text>
+<text x="40" y="574" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#922b21" font-weight="normal">SSR on a heatsink; a failed SSR fails short.  Fuse L, use a 30 mA RCD, keep mains ≥ 6 mm from SELV.</text>
+<rect x="848" y="64" width="808" height="520" rx="10" fill="#fbfcfc" stroke="#c8d0d4" stroke-width="1.6"/>
+<text x="864" y="90" font-family="Segoe UI, Arial, sans-serif" font-size="16" text-anchor="start" fill="#2c3e50" font-weight="bold">B.  Raspberry Pi 4 &amp; low-voltage control</text>
+<rect x="872" y="104" width="300" height="440" rx="8" fill="#f4f6f7" stroke="#34495e" stroke-width="2"/>
+<text x="1022" y="126" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1b2631" font-weight="bold">Pi 4  ·  40-pin header</text>
+<text x="886" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 1</text>
+<text x="930" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">3V3</text>
+<rect x="1020" y="136" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="149" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">3V3</text>
+<text x="886" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 2</text>
+<text x="930" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">5V</text>
+<rect x="1020" y="160" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="173" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">5V</text>
+<text x="886" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 3</text>
+<text x="930" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO2</text>
+<rect x="1020" y="184" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="197" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SDA</text>
+<text x="886" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 5</text>
+<text x="930" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO3</text>
+<rect x="1020" y="208" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="221" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SCL</text>
+<text x="886" y="244" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 6</text>
+<text x="930" y="244" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GND</text>
+<rect x="1020" y="232" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="245" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">GND</text>
+<text x="886" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 11</text>
+<text x="930" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO17</text>
+<rect x="1020" y="256" width="65.6" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1052.8" y="269" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SSR_CTRL</text>
+<text x="886" y="292" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 13</text>
+<text x="930" y="292" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO27</text>
+<rect x="1020" y="280" width="65.6" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1052.8" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">VALVE_IN</text>
+<text x="886" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 15</text>
+<text x="930" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO22</text>
+<rect x="1020" y="304" width="58.9" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1049.45" y="317" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">PUMP_IN</text>
+<text x="886" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 16</text>
+<text x="930" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO23</text>
+<rect x="1020" y="328" width="65.6" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1052.8" y="341" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">GRIND_IN</text>
+<text x="886" y="364" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 18</text>
+<text x="930" y="364" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO24</text>
+<rect x="1020" y="352" width="52.2" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1046.1" y="365" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">HOPPER</text>
+<text x="886" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 22</text>
+<text x="930" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO25</text>
+<rect x="1020" y="376" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="389" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">TANK</text>
+<text x="886" y="412" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 23</text>
+<text x="930" y="412" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO11</text>
+<rect x="1020" y="400" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="413" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SCLK</text>
+<text x="886" y="436" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 24</text>
+<text x="930" y="436" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO8</text>
+<rect x="1020" y="424" width="52.2" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1046.1" y="437" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">CS_RTD</text>
+<text x="886" y="460" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 19</text>
+<text x="930" y="460" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO10</text>
+<rect x="1020" y="448" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="461" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">MOSI</text>
+<text x="886" y="484" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 21</text>
+<text x="930" y="484" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">GPIO9</text>
+<rect x="1020" y="472" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="485" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">MISO</text>
+<text x="886" y="508" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">pin 17</text>
+<text x="930" y="508" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">3V3</text>
+<rect x="1020" y="496" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="1045.0" y="509" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">3V3</text>
+<text x="1022" y="532" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="middle" fill="#5d6d7e" font-weight="normal">Physical pin numbers; GPIO names are BCM.</text>
+<text x="1200" y="128" font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="start" fill="#1b2631" font-weight="bold">Where each net goes</text>
+<text x="1200" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">SSR_CTRL</text>
+<text x="1340" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ SSR input + ; input − → GND</text>
+<text x="1200" y="185" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">PUMP_IN</text>
+<text x="1340" y="185" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ relay IN1 → pump contactor</text>
+<text x="1200" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">VALVE_IN</text>
+<text x="1340" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ relay IN2 → valve contactor</text>
+<text x="1200" y="239" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">GRIND_IN</text>
+<text x="1340" y="239" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ relay IN3 → grinder contactor</text>
+<text x="1200" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">TANK</text>
+<text x="1340" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ float switch ↔ GND (pull-up)</text>
+<text x="1200" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">HOPPER</text>
+<text x="1340" y="293" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ bean switch ↔ GND (pull-up)</text>
+<text x="1200" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">SDA / SCL</text>
+<text x="1340" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ ADS1115, VDD = 3.3 V</text>
+<text x="1200" y="347" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">SCLK/MOSI/MISO</text>
+<text x="1340" y="347" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ MAX31865 SPI</text>
+<text x="1200" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">CS_RTD</text>
+<text x="1340" y="374" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ MAX31865 CS (CE0)</text>
+<text x="1200" y="401" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">3V3</text>
+<text x="1340" y="401" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ MAX31865 VIN, ADS1115 VDD</text>
+<text x="1200" y="428" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1e8449" font-weight="bold">5V / GND</text>
+<text x="1340" y="428" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="normal">→ display, relay VCC, sender V+</text>
+<rect x="1200" y="462" width="432" height="74" rx="6" fill="#fef9e7" stroke="#b7950b" stroke-width="1.2"/>
+<text x="1216" y="484" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="start" fill="#7d6608" font-weight="bold">Power rule</text>
+<text x="1216" y="504" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#7d6608" font-weight="normal">Pi on its own 15 W USB-C PSU. HDR-15-5 feeds relays + sender.</text>
+<text x="1216" y="522" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#7d6608" font-weight="normal">Tie 0 V to Pi GND at one point. Never back-feed 5 V into the header.</text>
+<rect x="24" y="600" width="800" height="556" rx="10" fill="#fbfcfc" stroke="#c8d0d4" stroke-width="1.6"/>
+<text x="40" y="626" font-family="Segoe UI, Arial, sans-serif" font-size="16" text-anchor="start" fill="#2c3e50" font-weight="bold">C.  Sensors &amp; signal conditioning</text>
+<rect x="44" y="646" width="250" height="190" rx="6" fill="#ffffff" stroke="#7d3c98" stroke-width="1.4"/>
+<text x="54" y="670" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#7d3c98" font-weight="bold">MAX31865</text>
+<text x="54" y="688" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">RTD amplifier</text>
+<text x="54" y="714" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">VIN</text>
+<rect x="214" y="702" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="715" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">3V3</text>
+<text x="54" y="736" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">GND</text>
+<rect x="214" y="724" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="737" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">GND</text>
+<text x="54" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">CLK</text>
+<rect x="214" y="746" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="759" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SCLK</text>
+<text x="54" y="780" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">SDI</text>
+<rect x="214" y="768" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="781" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">MOSI</text>
+<text x="54" y="802" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">SDO</text>
+<rect x="214" y="790" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="803" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">MISO</text>
+<text x="54" y="824" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">CS</text>
+<rect x="214" y="812" width="52.2" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="240.1" y="825" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">CS_RTD</text>
+<rect x="368" y="660" width="190" height="126" rx="6" fill="#ffffff" stroke="#7d3c98" stroke-width="1.4"/>
+<text x="463.0" y="713.1" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">PT100</text>
+<text x="463.0" y="726.74" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">3-wire or 4-wire</text>
+<text x="463.0" y="740.38" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">G1/4 threaded preferred</text>
+<line x1="294" y1="700" x2="368" y2="700" stroke="#1e8449" stroke-width="1.8"/>
+<line x1="294" y1="722" x2="368" y2="722" stroke="#1e8449" stroke-width="1.8"/>
+<line x1="294" y1="744" x2="368" y2="744" stroke="#1e8449" stroke-width="1.8"/>
+<text x="374" y="800" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="normal">3-wire: RTD+ / RTD− / F−</text>
+<text x="374" y="816" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="normal">4-wire: 4 leads, no jumpers</text>
+<text x="374" y="832" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#922b21" font-weight="bold">board default = 4-wire</text>
+<rect x="44" y="846" width="760" height="40" rx="5" fill="#fdf2e9" stroke="#b9770e" stroke-width="1"/>
+<text x="56" y="864" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="start" fill="#7e5109" font-weight="normal">3-wire: cut the thin trace between the 2-way jumper on the right, solder the right-hand &#x27;3&#x27; pad,</text>
+<text x="56" y="878" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="start" fill="#7e5109" font-weight="normal">close the &#x27;2/3&#x27; jumper by the terminal block.  4-wire: leave everything as shipped.  RTD_WIRES=3 or 4.</text>
+<rect x="44" y="896" width="250" height="164" rx="6" fill="#ffffff" stroke="#7d3c98" stroke-width="1.4"/>
+<text x="54" y="918" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#7d3c98" font-weight="bold">ADS1115</text>
+<text x="54" y="936" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">16-bit ADC · 0x48</text>
+<text x="54" y="960" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">VDD</text>
+<rect x="214" y="948" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="961" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">3V3</text>
+<text x="54" y="978" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">GND</text>
+<rect x="214" y="966" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="979" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">GND</text>
+<text x="54" y="996" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">SDA</text>
+<rect x="214" y="984" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="997" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SDA</text>
+<text x="54" y="1014" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">SCL</text>
+<rect x="214" y="1002" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="1015" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">SCL</text>
+<text x="54" y="1032" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">ADDR</text>
+<rect x="214" y="1020" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="1033" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">GND</text>
+<text x="54" y="1050" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">AIN0</text>
+<rect x="214" y="1038" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="239.0" y="1051" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">AIN0</text>
+<text x="330" y="916" font-family="Segoe UI, Arial, sans-serif" font-size="12" text-anchor="start" fill="#7e5109" font-weight="bold">2:1 divider (10 k / 10 k + 100 nF)</text>
+<rect x="600" y="900" width="170" height="106" rx="6" fill="#ffffff" stroke="#d35400" stroke-width="1.4"/>
+<text x="685.0" y="943.1" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">0–16 bar sender</text>
+<text x="685.0" y="956.74" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">V+   GND   S</text>
+<text x="685.0" y="970.38" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="middle" fill="#212121" font-weight="normal">0.5–4.5 V on 5 V</text>
+<rect x="608" y="1012" width="50" height="18" rx="4" fill="#eef7f1" stroke="#d35400" stroke-width="1.0"/>
+<text x="633.0" y="1025" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#d35400" font-weight="bold">5V</text>
+<rect x="660" y="1012" width="50" height="18" rx="4" fill="#eef7f1" stroke="#566573" stroke-width="1.0"/>
+<text x="685.0" y="1025" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#566573" font-weight="bold">GND</text>
+<line x1="600" y1="962" x2="566" y2="962" stroke="#1e8449" stroke-width="2"/>
+<rect x="516" y="953" width="50" height="18" rx="3" fill="#ffffff" stroke="#4d5656" stroke-width="1.2"/>
+<text x="541" y="966" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="middle" fill="#212121" font-weight="bold">10 k</text>
+<line x1="516" y1="962" x2="470" y2="962" stroke="#1e8449" stroke-width="2"/>
+<line x1="470" y1="962" x2="470" y2="1000" stroke="#1e8449" stroke-width="2"/>
+<line x1="470" y1="1000" x2="352" y2="1000" stroke="#1e8449" stroke-width="2"/>
+<rect x="300" y="988" width="50" height="18" rx="4" fill="#eef7f1" stroke="#1e8449" stroke-width="1.0"/>
+<text x="325.0" y="1001" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="middle" fill="#1e8449" font-weight="bold">AIN0</text>
+<rect x="461" y="1004" width="18" height="50" rx="3" fill="#ffffff" stroke="#4d5656" stroke-width="1.2"/>
+<text x="486" y="1032" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="start" fill="#212121" font-weight="bold">10 k</text>
+<line x1="470" y1="1000" x2="470" y2="1004" stroke="#1e8449" stroke-width="2"/>
+<line x1="470" y1="1054" x2="470" y2="1068" stroke="#566573" stroke-width="2"/>
+<line x1="470" y1="1068" x2="470" y2="1076" stroke="#566573" stroke-width="2"/>
+<line x1="461" y1="1076" x2="479" y2="1076" stroke="#566573" stroke-width="2"/>
+<line x1="464" y1="1080" x2="476" y2="1080" stroke="#566573" stroke-width="2"/>
+<line x1="467" y1="1084" x2="473" y2="1084" stroke="#566573" stroke-width="2"/>
+<line x1="470" y1="1000" x2="552" y2="1000" stroke="#1e8449" stroke-width="2"/>
+<line x1="552" y1="1000" x2="552" y2="1016" stroke="#1e8449" stroke-width="2"/>
+<line x1="540" y1="1016" x2="564" y2="1016" stroke="#566573" stroke-width="2"/>
+<line x1="540" y1="1028" x2="564" y2="1028" stroke="#566573" stroke-width="2"/>
+<line x1="552" y1="1028" x2="552" y2="1042" stroke="#566573" stroke-width="2"/>
+<line x1="552" y1="1042" x2="552" y2="1050" stroke="#566573" stroke-width="2"/>
+<line x1="543" y1="1050" x2="561" y2="1050" stroke="#566573" stroke-width="2"/>
+<line x1="546" y1="1054" x2="558" y2="1054" stroke="#566573" stroke-width="2"/>
+<line x1="549" y1="1058" x2="555" y2="1058" stroke="#566573" stroke-width="2"/>
+<text x="574" y="1022" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" text-anchor="start" fill="#212121" font-weight="bold">100 nF</text>
+<text x="150" y="1086" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">PRESSURE_DIVIDER=2.0 · PGA=4.096 V · AIN0 single-ended</text>
+<rect x="44" y="1098" width="360" height="46" rx="6" fill="#ffffff" stroke="#1e8449" stroke-width="1.4"/>
+<text x="56" y="1118" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">Tank float: GPIO25 ↔ switch ↔ GND</text>
+<text x="56" y="1136" font-family="Segoe UI, Arial, sans-serif" font-size="9.4" text-anchor="start" fill="#5d6d7e" font-weight="normal">closed = water present · internal pull-up · fail-safe = dry</text>
+<rect x="420" y="1098" width="384" height="46" rx="6" fill="#ffffff" stroke="#1e8449" stroke-width="1.4"/>
+<text x="432" y="1118" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#212121" font-weight="bold">Hopper: GPIO24 ↔ switch ↔ GND</text>
+<text x="432" y="1136" font-family="Segoe UI, Arial, sans-serif" font-size="9.4" text-anchor="start" fill="#5d6d7e" font-weight="normal">closed = beans present · optional · enable only after fitting</text>
+<rect x="848" y="600" width="808" height="556" rx="10" fill="#fbfcfc" stroke="#c8d0d4" stroke-width="1.6"/>
+<text x="864" y="626" font-family="Segoe UI, Arial, sans-serif" font-size="16" text-anchor="start" fill="#2c3e50" font-weight="bold">D.  Pin map, safety &amp; commissioning</text>
+<text x="864" y="640" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#1b2631" font-weight="bold">Pin map (.env)</text>
+<text x="864" y="664" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">HEATER_GPIO_PIN=17      VALVE_GPIO_PIN=27</text>
+<text x="864" y="682" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">PUMP_GPIO_PIN=22        GRINDER_GPIO_PIN=23</text>
+<text x="864" y="700" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">TANK_GPIO_PIN=25        GRINDER_HOPPER_GPIO_PIN=24</text>
+<text x="864" y="718" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">RTD_SPI_BUS=0  RTD_SPI_DEVICE=0  RTD_WIRES=3 or 4</text>
+<text x="864" y="736" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">RTD_FILTER_HZ=50        (Europe; 60 in .env.example)</text>
+<text x="864" y="754" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">PRESSURE_I2C_BUS=1  ADDRESS=0x48  CHANNEL=0</text>
+<text x="864" y="772" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">PRESSURE_DIVIDER=2.0    PRESSURE_ADS_PGA=4.096</text>
+<text x="864" y="790" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">TANK_SENSOR_ENABLED=true        after fitting</text>
+<text x="864" y="808" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">GRINDER_HOPPER_ENABLED=true     after fitting</text>
+<text x="864" y="826" font-family="Consolas, Courier New, monospace" font-size="10.8" text-anchor="start" fill="#212121" font-weight="normal">PRESSURE_ENABLED=false          until the sender is wired</text>
+<text x="864" y="862" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#1b2631" font-weight="bold">Legend &amp; conventions</text>
+<line x1="864" y1="882" x2="884" y2="882" stroke="#c0392b" stroke-width="4"/>
+<text x="892" y="886" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">L (mains live)</text>
+<line x1="864" y1="901" x2="884" y2="901" stroke="#2c3e50" stroke-width="4"/>
+<text x="892" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">N (neutral)</text>
+<line x1="864" y1="920" x2="884" y2="920" stroke="#1e8449" stroke-width="4"/>
+<text x="892" y="924" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">PE (earth)</text>
+<line x1="864" y1="939" x2="884" y2="939" stroke="#d35400" stroke-width="4"/>
+<text x="892" y="943" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">5 V DC</text>
+<line x1="864" y1="958" x2="884" y2="958" stroke="#7d3c98" stroke-width="4"/>
+<text x="892" y="962" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">3.3 V DC</text>
+<line x1="864" y1="977" x2="884" y2="977" stroke="#566573" stroke-width="4"/>
+<text x="892" y="981" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">0 V / GND</text>
+<line x1="864" y1="996" x2="884" y2="996" stroke="#1e8449" stroke-width="4"/>
+<text x="892" y="1000" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal">logic signal</text>
+<text x="864" y="1030" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#212121" font-weight="bold">Crossing lines without a dot are NOT connected.</text>
+<text x="864" y="1050" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">Pin numbers are physical; GPIO names are BCM.</text>
+<text x="864" y="1068" font-family="Consolas, Courier New, monospace" font-size="10" text-anchor="start" fill="#5d6d7e" font-weight="normal">Point-to-point table: docs/wiring-guide.md</text>
+<text x="1250" y="640" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#922b21" font-weight="bold">Safety</text>
+<text x="1250" y="664" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• 230 V work: unplug, prove dead, use a competent person.</text>
+<text x="1250" y="684" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• Keep the mechanical thermostat; add the 144 °C fuse in series.</text>
+<text x="1250" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• SSR needs a heatsink. It fails short — the fuse is the backup.</text>
+<text x="1250" y="724" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• Earth boiler, element flange, heatsink, enclosure. Verify &lt; 0.1 Ω.</text>
+<text x="1250" y="744" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• 30 mA RCD, fuse on L, glands and ferrules, no tinned strands.</text>
+<text x="1250" y="764" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• Separate mains and SELV by ≥ 6 mm; keep the display off steam.</text>
+<text x="1250" y="784" font-family="Segoe UI, Arial, sans-serif" font-size="10.4" text-anchor="start" fill="#641e16" font-weight="normal">• Never back-feed the Pi 5 V; never power the ADS1115 from 5 V.</text>
+<text x="1250" y="824" font-family="Segoe UI, Arial, sans-serif" font-size="13" text-anchor="start" fill="#1b2631" font-weight="bold">Commissioning order</text>
+<text x="1250" y="848" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">1. Continuity + earth bond, then boot the Pi alone.</text>
+<text x="1250" y="867" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">2. i2cdetect -y 1 → 0x48; /dev/spidev0.0 present; RTD reads room temp.</text>
+<text x="1250" y="886" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">3. Relay click test with pump, valve and grinder disconnected.</text>
+<text x="1250" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">4. SSR test with the element disconnected (lamp or scope).</text>
+<text x="1250" y="924" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">5. Lift the float: heater must cut. Sender ≈ 0.5 V at rest.</text>
+<text x="1250" y="943" font-family="Segoe UI, Arial, sans-serif" font-size="10.2" text-anchor="start" fill="#212121" font-weight="normal">6. Leak test, then a closed-case thermal soak and PID tune.</text>
+<rect x="1250" y="980" width="382" height="96" rx="6" fill="#f4f6f7" stroke="#c8d0d4" stroke-width="1.2"/>
+<text x="1266" y="1002" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" text-anchor="start" fill="#1b2631" font-weight="bold">Fit order that keeps you safe</text>
+<text x="1266" y="1022" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#212121" font-weight="normal">1. Sensors and low-voltage wiring, powered from USB-C.</text>
+<text x="1266" y="1040" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#212121" font-weight="normal">2. Relays with loads disconnected.</text>
+<text x="1266" y="1058" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="start" fill="#212121" font-weight="normal">3. Mains side last, with the machine unplugged and proved dead.</text>
+<text x="24" y="1196" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" text-anchor="start" fill="#5d6d7e" font-weight="normal" font-style="italic">Planning drawing — verify terminal names against your machine and the part datasheets.  Not a substitute for a licensed electrician.</text>
+</svg>
