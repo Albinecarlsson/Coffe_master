@@ -49,6 +49,15 @@ class HopperReading:
 class HopperSensor(Protocol):
     def read_hopper(self) -> HopperReading: ...
 
+@dataclass(frozen=True)
+class TankReading:
+    has_water: bool
+    ok: bool = True
+    fault: str | None = None
+
+class TankSensor(Protocol):
+    def read_tank(self) -> TankReading: ...
+
 class Closable(Protocol):
     """A hardware resource holding an OS handle that must be released on shutdown."""
 

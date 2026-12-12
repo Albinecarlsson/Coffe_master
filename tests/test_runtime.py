@@ -8,7 +8,14 @@ import pytest
 from espresso_mod.config import settings
 from espresso_mod.domain.drinks import DRINKS
 from espresso_mod.hal.base import PressureReading, TempReading
-from espresso_mod.hal.gpio import GpioGrinder, GpioHeater, GpioHopperSensor, GpioPump, GpioValve
+from espresso_mod.hal.gpio import (
+    GpioGrinder,
+    GpioHeater,
+    GpioHopperSensor,
+    GpioPump,
+    GpioTankSensor,
+    GpioValve,
+)
 from espresso_mod.services import runtime as runtime_module
 from espresso_mod.services.doser import PourState
 
@@ -86,6 +93,7 @@ def test_rtd_mode_builds_the_real_hardware_stack(monkeypatch):
         assert isinstance(runtime.pressure, FakePressure)
         assert isinstance(runtime.grinder_actuator, GpioGrinder)
         assert runtime.hopper is None
+        assert runtime.tank is None
 
         # the pins came from configuration, and all start de-energised
         assert set(pins) == {
@@ -135,6 +143,41 @@ def test_rtd_mode_wires_optional_hopper_sensor_and_releases_it(monkeypatch):
         runtime.stop()
 
     assert input_pins[settings.grinder_hopper_gpio_pin].closed
+
+
+def test_rtd_mode_wires_optional_tank_sensor_and_releases_it(monkeypatch):
+    input_pins: dict[int, FakeInputPin] = {}
+
+    def fake_open_input(number: int, *, pull_up: bool = True) -> FakeInputPin:
+        device = FakeInputPin(active=True)
+        input_pins[number] = device
+        return device
+
+    monkeypatch.setattr(settings, "hardware_mode", "rtd")
+    monkeypatch.setattr(settings, "heater_window_s", 0.02)
+    monkeypatch.setattr(settings, "pressure_enabled", False)
+    monkeypatch.setattr(settings, "grinder_enabled", False)
+    monkeypatch.setattr(settings, "tank_sensor_enabled", True)
+    monkeypatch.setattr(runtime_module, "open_sensor", lambda **kwargs: FakeSensor())
+    monkeypatch.setattr(runtime_module, "open_output_pin", lambda *a, **kw: FakePin())
+    monkeypatch.setattr(runtime_module, "open_input_pin", fake_open_input)
+
+    runtime = runtime_module.Runtime()
+    try:
+        assert isinstance(runtime.tank, GpioTankSensor)
+        assert runtime.control.tank is runtime.tank
+        assert runtime.tank.read_tank().has_water is True
+        assert set(input_pins) == {settings.tank_gpio_pin}
+
+        # Cutting water immediately cuts heater power via the control loop.
+        runtime.control.set_enabled(True)
+        assert _wait_until(lambda: runtime.heater.get_power() > 0.0)
+        input_pins[settings.tank_gpio_pin].is_active = False
+        assert _wait_until(lambda: runtime.heater.get_power() == 0.0)
+    finally:
+        runtime.stop()
+
+    assert input_pins[settings.tank_gpio_pin].closed
 
 
 def test_rtd_mode_pours_through_the_pump_and_valve(monkeypatch):

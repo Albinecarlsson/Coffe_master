@@ -27,6 +27,10 @@ class State(BaseModel):
     pressure_bar: float | None = None
     pressure_ok: bool = False
     pressure_fault: str | None = None
+    # None when no tank sensor is configured or it could not be read.
+    tank_has_water: bool | None = None
+    tank_ok: bool = False
+    tank_fault: str | None = None
 
 
 class TelemetryQuery(BaseModel):
@@ -126,6 +130,9 @@ class KioskStatus(BaseModel):
     pressure_bar: float | None = None
     pressure_ok: bool = False
     pressure_fault: str | None = None
+    tank_has_water: bool | None = None
+    tank_ok: bool = False
+    tank_fault: str | None = None
     pour: PourStatus
     grind: GrindStatus = Field(default_factory=GrindStatus)
 
@@ -156,7 +163,7 @@ class HealthStatus(BaseModel):
 
     ``ok`` is the single bit a supervisor should act on; the rest is for a human
     reading the response while something is wrong. Pressure is optional and never
-    makes a machine unhealthy.
+    makes a machine unhealthy; an enabled tank sensor that faults does.
     """
 
     ok: bool
@@ -167,6 +174,9 @@ class HealthStatus(BaseModel):
     temp_fault: str | None = None
     pressure_ok: bool
     pressure_fault: str | None = None
+    tank_has_water: bool | None = None
+    tank_ok: bool = False
+    tank_fault: str | None = None
     control_alive: bool
     control_enabled: bool
     control_error: str | None = None

@@ -11,6 +11,7 @@ from espresso_mod.hal.base import (
     HopperSensor,
     PressureSensor,
     PumpActuator,
+    TankSensor,
     TemperatureSensor,
     ValveActuator,
 )
@@ -19,6 +20,7 @@ from espresso_mod.hal.gpio import (
     GpioHeater,
     GpioHopperSensor,
     GpioPump,
+    GpioTankSensor,
     GpioValve,
     open_input_pin,
     open_output_pin,
@@ -50,6 +52,9 @@ class Runtime:
         # Optional: brew pressure is monitoring plus preinfusion guidance, so a
         # machine without the sender (or with PRESSURE_ENABLED=false) still runs.
         self.pressure: PressureSensor | None = None
+        # Optional in rtd mode until fitted (TANK_SENSOR_ENABLED=true); always
+        # wired in sim mode so dry-fire protection is active and testable.
+        self.tank: TankSensor | None = None
         # Optional: grinder control can be disabled with GRINDER_ENABLED=false
         # while only Phases 2-4 are wired.
         self.grinder_actuator: GrinderActuator | None = None
@@ -68,6 +73,7 @@ class Runtime:
             self.valve = plant
             self.pump = plant
             self.pressure = plant
+            self.tank = plant
             if settings.grinder_enabled:
                 sim_grinder = SimGrinder()
                 self.grinder_actuator = sim_grinder
@@ -92,6 +98,16 @@ class Runtime:
                 open_output_pin(settings.pump_gpio_pin, active_high=settings.pump_active_high)
             )
             self._devices = [self.heater, self.valve, self.pump]
+
+            if settings.tank_sensor_enabled:
+                tank_dev = GpioTankSensor(
+                    open_input_pin(
+                        settings.tank_gpio_pin,
+                        pull_up=settings.tank_pull_up,
+                    )
+                )
+                self.tank = tank_dev
+                self._devices.append(tank_dev)
 
             if settings.pressure_enabled:
                 pressure = open_pressure_sensor(
@@ -133,7 +149,13 @@ class Runtime:
         # Reset when a pour starts, read when it is written to history.
         self.pressure_peak = PeakPressure()
 
-        self.control = ControlLoop(self.sensor, self.heater, self.valve, hz=settings.control_loop_hz)
+        self.control = ControlLoop(
+            self.sensor,
+            self.heater,
+            self.valve,
+            hz=settings.control_loop_hz,
+            tank=self.tank,
+        )
         self.control.start()
 
         # Telemetry

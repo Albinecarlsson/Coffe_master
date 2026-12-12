@@ -1,8 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GrinderBar } from "../components/GrinderBar";
 import { PressureBar } from "../components/PressureBar";
 import { RecentHistory } from "../components/RecentHistory";
+import { DashboardPage } from "../pages/DashboardPage";
+import { KioskPage } from "../pages/KioskPage";
+
+vi.mock("../components/TelemetryChart", () => ({
+  TelemetryChart: () => <div data-testid="telemetry-chart" />,
+}));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 describe("GrinderBar", () => {
   const presets = [
@@ -145,5 +156,225 @@ describe("RecentHistory", () => {
 
     expect(screen.getByText("Espresso")).toBeInTheDocument();
     expect(screen.getByText(/30 ml · 9.2 bar · 1 min ago/)).toBeInTheDocument();
+  });
+});
+
+function mockJsonFetch(routes: Record<string, unknown>) {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+    const key = Object.keys(routes).find((prefix) => url.startsWith(prefix));
+    const body = key ? routes[key] : {};
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+}
+
+describe("Low-water tank interlock UI", () => {
+  it("shows low-water alert, disables drinks and suppresses attract on KioskPage", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockJsonFetch({
+      "/drinks": {
+        drinks: [
+          {
+            key: "espresso",
+            name: "Espresso",
+            description: "Single shot",
+            water_ml: 30,
+            setpoint_c: 93,
+          },
+        ],
+        brew_flow_ml_s: 1.1,
+      },
+      "/grinder/presets": {
+        enabled: false,
+        presets: [],
+        grind_rate_g_s: 1.5,
+        max_grind_s: 30,
+        max_grams: 45,
+      },
+      "/history": { entries: [] },
+      "/kiosk/status": {
+        temp_c: 93.0,
+        temp_ok: true,
+        temp_fault: null,
+        setpoint_c: 93.0,
+        control_enabled: true,
+        control_error: null,
+        ready: false,
+        pressure_bar: 0.0,
+        pressure_ok: true,
+        pressure_fault: null,
+        tank_has_water: false,
+        tank_ok: true,
+        tank_fault: null,
+        pour: {
+          state: "idle",
+          drink: null,
+          target_ml: 0,
+          delivered_ml: 0,
+          elapsed_s: 0,
+          message: null,
+        },
+        grind: {
+          enabled: false,
+          state: "disabled",
+          preset: null,
+          target_g: 0,
+          delivered_g: 0,
+          target_s: 0,
+          elapsed_s: 0,
+          message: null,
+          hopper_has_beans: null,
+          hopper_ok: false,
+          hopper_fault: null,
+        },
+      },
+    });
+
+    const { container } = render(<KioskPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Water tank low/i);
+    });
+    expect(screen.getByText("Refill water")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Espresso/i })).toBeDisabled();
+
+    // Advance past ATTRACT_AFTER_MS (60 s) and verify attract stays suppressed.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(65_000);
+    });
+    const attract = container.querySelector("#attract") as HTMLElement;
+    expect(attract.classList.contains("show")).toBe(false);
+  });
+
+  it("shows tank fault alert on KioskPage when enabled sensor faults", async () => {
+    mockJsonFetch({
+      "/drinks": {
+        drinks: [
+          {
+            key: "espresso",
+            name: "Espresso",
+            description: "Single shot",
+            water_ml: 30,
+            setpoint_c: 93,
+          },
+        ],
+        brew_flow_ml_s: 1.1,
+      },
+      "/grinder/presets": {
+        enabled: false,
+        presets: [],
+        grind_rate_g_s: 1.5,
+        max_grind_s: 30,
+        max_grams: 45,
+      },
+      "/history": { entries: [] },
+      "/kiosk/status": {
+        temp_c: 93.0,
+        temp_ok: true,
+        temp_fault: null,
+        setpoint_c: 93.0,
+        control_enabled: true,
+        control_error: null,
+        ready: false,
+        pressure_bar: 0.0,
+        pressure_ok: true,
+        pressure_fault: null,
+        tank_has_water: null,
+        tank_ok: false,
+        tank_fault: "OSError: gpio read failed",
+        pour: {
+          state: "idle",
+          drink: null,
+          target_ml: 0,
+          delivered_ml: 0,
+          elapsed_s: 0,
+          message: null,
+        },
+        grind: {
+          enabled: false,
+          state: "disabled",
+          preset: null,
+          target_g: 0,
+          delivered_g: 0,
+          target_s: 0,
+          elapsed_s: 0,
+          message: null,
+          hopper_has_beans: null,
+          hopper_ok: false,
+          hopper_fault: null,
+        },
+      },
+    });
+
+    render(<KioskPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Water tank sensor fault/i);
+    });
+    expect(screen.getByText("Tank fault")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Espresso/i })).toBeDisabled();
+  });
+
+  it("shows Tank: LOW, Control: HOLD (low water) and disables Start shot on DashboardPage", async () => {
+    mockJsonFetch({
+      "/shot/profiles": { profiles: ["classic_espresso"] },
+      "/grinder/presets": {
+        enabled: true,
+        presets: [],
+        grind_rate_g_s: 1.5,
+        max_grind_s: 30,
+        max_grams: 45,
+      },
+      "/state": {
+        temp_c: 93.0,
+        temp_ok: true,
+        temp_fault: null,
+        heater_power: 0.0,
+        valve_open: 0.0,
+        setpoint_c: 93.0,
+        control_enabled: true,
+        control_error: null,
+        pressure_bar: 0.0,
+        pressure_ok: true,
+        pressure_fault: null,
+        tank_has_water: false,
+        tank_ok: true,
+        tank_fault: null,
+      },
+      "/shot/status": {
+        state: "idle",
+        profile: null,
+        step_index: 0,
+        step_elapsed_s: 0,
+        total_elapsed_s: 0,
+        message: null,
+      },
+      "/grinder/status": {
+        enabled: true,
+        state: "idle",
+        preset: null,
+        target_g: 0,
+        delivered_g: 0,
+        target_s: 0,
+        elapsed_s: 0,
+        message: null,
+        hopper_has_beans: true,
+        hopper_ok: true,
+        hopper_fault: null,
+      },
+      "/telemetry": { points: [] },
+    });
+
+    render(<DashboardPage onNavigate={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Low water/i);
+    });
+    expect(screen.getByText("Tank: LOW")).toBeInTheDocument();
+    expect(screen.getByText("Control: HOLD (low water)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start shot" })).toBeDisabled();
   });
 });
