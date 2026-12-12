@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from espresso_mod.api import close_runtime, get_runtime, router
 
@@ -28,14 +29,33 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Espresso Mod API", version="0.1.0", lifespan=lifespan)
 app.include_router(router)
 
-UI_PATH = Path(__file__).resolve().parent / "ui" / "index.html"
-KIOSK_PATH = Path(__file__).resolve().parent / "ui" / "kiosk.html"
+UI_DIST_DIR = Path(__file__).resolve().parent / "ui" / "dist"
+UI_INDEX_PATH = UI_DIST_DIR / "index.html"
+
+app.mount(
+    "/assets",
+    StaticFiles(directory=UI_DIST_DIR / "assets", check_dir=False),
+    name="ui-assets",
+)
+
+
+def _serve_spa() -> Response:
+    """Serve the built React SPA, or a clear 503 if it has not been built yet."""
+    if not UI_INDEX_PATH.is_file():
+        return PlainTextResponse(
+            "Frontend build not found. Run: cd frontend && npm install && npm run build\n",
+            status_code=503,
+        )
+    return FileResponse(UI_INDEX_PATH)
+
 
 @app.get("/")
-def ui() -> FileResponse:
-    return FileResponse(UI_PATH)
+def ui() -> Response:
+    """Engineer dashboard (React SPA)."""
+    return _serve_spa()
+
 
 @app.get("/kiosk")
-def kiosk() -> FileResponse:
-    """The touchscreen drink picker. See docs/renovation.md, Phase 6."""
-    return FileResponse(KIOSK_PATH)
+def kiosk() -> Response:
+    """The touchscreen drink picker (React SPA). See docs/renovation.md, Phase 6."""
+    return _serve_spa()

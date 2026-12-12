@@ -1,0 +1,106 @@
+:root {
+  /* Espresso browns, crema and cream: this is an appliance, not a dashboard. */
+  --bg: #120e0b;
+  --card: #1b1410;
+  --text: #f4ece3;
+  --muted: #bda895;
+  --faint: rgba(244, 236, 227, 0.1);
+  --accent: #e8b071;
+  --accent-deep: #c9803c;
+  --danger: #e8695c;
+  --ok: #7cc48c;
+  --warn: #e8b071;
+  --border: rgba(255, 240, 220, 0.09);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  --radius: 22px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pill.ok {
+  color: var(--ok);
+  border-color: rgba(124, 196, 140, 0.4);
+}
+.pill.warn {
+  color: var(--warn);
+  border-color: rgba(232, 176, 113, 0.4);
+}
+.pill.bad {
+  color: var(--danger);
+  border-color: rgba(232, 105, 92, 0.45);
+}
+
+/* Shared 0-16 bar gauge with a 9 bar notch */
+.pressure-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.pressure-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-deep), var(--accent));
+  transition: width 0.18s linear, background 0.2s ease;
+}
+.pressure-fill.hot {
+  background: linear-gradient(90deg, var(--accent), var(--danger));
+}
+.pressure-mark {
+  position: absolute;
+  left: 56.25%; /* 9 bar of 16 */
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(244, 236, 227, 0.8);
+  pointer-events: none;
+}
+.pressure-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

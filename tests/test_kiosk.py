@@ -58,15 +58,9 @@ def test_kiosk_page_is_served(client):
     response = client.get("/kiosk")
 
     assert response.status_code == 200
-    # The page is a shell; these are the nodes the inline script drives.
-    assert 'id="drinks"' in response.text
-    assert 'id="pourOverlay"' in response.text
-    assert 'id="grinderBlock"' in response.text
-    assert 'id="grindOverlay"' in response.text
-    # Idle attract view: big clock, temperature ring and steam wisps.
-    assert 'id="attract"' in response.text
-    assert 'id="attractClock"' in response.text
-    assert 'id="attractRing"' in response.text
+    # Both "/" and "/kiosk" serve the built React SPA bundle.
+    assert 'id="root"' in response.text
+    assert "/assets/" in response.text
 
 
 # ---- drinks ----
